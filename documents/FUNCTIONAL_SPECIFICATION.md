@@ -1,0 +1,143 @@
+# ROTA V4 — Functional Specification
+
+**Author:** Ian Bond / Bond & Pollard  
+**Version:** 0.1 — proposed for review  
+**Date:** 7 December 2026
+
+## 1. Purpose and scope
+
+ROTA generates staff rotas for organisations providing services at one or more sites. The application allocates named staff to recurring morning (AM) and afternoon (PM) sessions over a specified period, rotating duties between weeks and excluding designated holidays.
+
+ROTA V4 is a modernisation of the original 1987 Manchester Polytechnic application. The original PRIMOS source and restored Free Pascal version remain unchanged. This specification applies to both new implementations:
+
+- A standalone C++ console application.
+- A JavaScript web application, running in a browser without installation or registration.
+
+Both implementations must produce the same logical results for the same configuration. The initial release is a deterministic rota generator, not a workforce management or constraint optimisation system.
+
+## 2. Input and configuration
+
+| ID | Requirement | Description |
+|---|---|---|
+| CFG-01 | Period | Report title, inclusive start date and end date. |
+| CFG-02 | Holidays | Zero or more dates on which no staff are allocated. The operator supplies the dates. |
+| CFG-03 | Staff | One or more named staff members, in their initial rotation order. |
+| CFG-04 | Sites | One or more named sites, in the desired report column order. |
+| CFG-05 | Weekly requirements | For each site, weekday and session, specify either no visit or a visit assigned to a staff position. AM and PM are independent. |
+| CFG-06 | Rotation | Specify the number of positions by which the staff list rotates to the left each week. Default: one position, or zero for a single member of staff. |
+| CFG-07 | Maintenance | Enter a new configuration or amend any part of an existing configuration without re-entering unchanged parameters. |
+| CFG-08 | Persistence | Save and reload all parameters in a human-readable text configuration file. Both implementations must support the same format. |
+
+Dates use `YYYY-MM-DD` in stored data. The interface may present dates in a more familiar local format. Staff and site names and report titles must support variable-length text, including spaces and punctuation. There are no inherited limits of 20 staff, 10 sites or eight holidays.
+
+The precise configuration file syntax and interface layout will be defined in the technical specifications. Saving a configuration preserves the initial staff order, not the rotated order at the end of a generated rota.
+
+## 3. Processing rules
+
+### 3.1 Calendar
+
+| ID | Requirement |
+|---|---|
+| CAL-01 | Use Gregorian calendar dates with four-digit years (0001–9999), including the correct leap-year rule: divisible by four, except century years not divisible by 400. |
+| CAL-02 | Support inclusive date ranges, including single-day periods and periods spanning months or years. |
+| CAL-03 | Process dates in chronological order and calculate the correct weekday for every date. |
+| CAL-04 | Support recurring AM and PM visits on any day of the week. The historical configuration uses Monday to Friday only. |
+| CAL-05 | Suppress every assignment on a specified holiday and identify that date in the report. Holidays do not alter the weekly allocation pattern or rotation schedule. |
+
+### 3.2 Allocation and rotation
+
+**ROT-01 — Weekly allocation pattern.** Each required site/session is associated with a numbered position in the ordered staff list (1 to the number of staff). The operator defines the recurring allocation pattern rather than hardcoding it in the program. The application automatically resolves those positions to staff names for each date.
+
+**ROT-02 — Independent sessions.** The same person may cover both AM and PM at a site, or different people may cover each session. One person must not be assigned to more than one site in the same session on the same date.
+
+**ROT-03 — Weekly rotation.** The first date uses the initial staff order. Rotate the list on every subsequent Monday within the period, even if that Monday is a holiday. The configured weekly pattern remains unchanged. A midweek start uses the initial order until the next Monday.
+
+For example, with eight staff and a left rotation of five:
+
+```text
+Week 1: A B C D E F G H
+Week 2: F G H A B C D E
+Week 3: C D E F G H A B
+```
+
+**ROT-04 — Fair rotation.** By default, a one-position rotation ensures every staff member occupies each position once in a complete rotation cycle. This distributes the recurring pattern over complete cycles, but does not guarantee equal workloads in short periods or when holidays intervene. For a custom rotation step that does not visit every position, warn the operator before generation. A zero step disables rotation.
+
+**ROT-05 — Repeatability.** Generating a rota repeatedly from the same configuration must give identical results. The application must not change the saved staff order or allocation pattern during generation.
+
+### 3.3 Historical configuration
+
+The original Manchester Polytechnic pattern can be represented without special-case site logic. Each number below identifies a staff position; `—` means no visit.
+
+| Site/session | Mon | Tue | Wed | Thu | Fri |
+|---|---:|---:|---:|---:|---:|
+| JDX AM | 1 | 2 | 3 | 4 | 5 |
+| JDX PM | 1 | 2 | 3 | 4 | 5 |
+| AYT AM | — | 1 | — | 1 | — |
+| HOL PM | — | 3 | — | 3 | — |
+| DID PM | — | — | 2 | — | — |
+| GAS PM | — | — | 4 | — | — |
+
+Both historical fixtures use eight staff, a weekly left rotation of five, no weekend visits and no designated holidays. The original five-staff rotation (last member moves to the front) can be reproduced by selecting a left rotation of four.
+
+## 4. Validation and error handling
+
+| ID | Requirement |
+|---|---|
+| VAL-01 | Reject invalid dates, including impossible leap dates, and an end date earlier than the start date. Reject holiday dates outside the period. |
+| VAL-02 | Reject missing or blank titles, staff names and site names; reject duplicate staff or site names within their respective lists (case-insensitive after trimming surrounding whitespace). |
+| VAL-03 | Reject invalid staff positions, duplicate site/day/session entries, unrecognised session or weekday values and configurations that assign a position to multiple sites in the same session. |
+| VAL-04 | Reject non-integer rotation steps or steps outside zero to the number of staff minus one. Report any incomplete rotation cycle as a warning, not a fatal error. |
+| VAL-05 | Reject an empty allocation pattern and any configuration with no staff or sites. Treat repeated holiday dates as one date. |
+| VAL-06 | Validate loaded configurations using the same rules as interactive entry. Missing, unreadable or malformed files must produce a meaningful error. A failed load must not replace the previous valid configuration. |
+| VAL-07 | Explain validation errors and allow correction. Do not generate a partial rota from invalid input, silently truncate names or silently overwrite saved files. Report file/output errors clearly. |
+
+## 5. Output
+
+**OUT-01 — Rota report.** Produce a titled, readable report with dates, weekdays and staff assignments in site order. Each site has an AM and/or PM column if that session is used anywhere in the weekly pattern. Column widths must accommodate headings and staff names without truncation. Unused sessions and unassigned cells remain blank.
+
+Include every Monday–Friday within the period, any weekend day with a configured visit, and any explicitly designated holiday. Display holidays as `BANK HOLIDAY`, without assignments. Group or separate weeks clearly. The first and last dates must be handled correctly even when a period starts or ends midweek. The modern report need not reproduce historical printer control codes or exact typography.
+
+**OUT-02 — CSV export.** Produce a machine-readable CSV file with an ISO date column, one column for each active site/session in the same order as the report (AM before PM), and a holiday/status column. Use `<site>_AM` and `<site>_PM` as assignment column headings. Preserve blank cells and escape commas, quotes and other special characters correctly. Historical CSV files have no status column; compare assignment columns independently of this additional field.
+
+**OUT-03 — Review and export.** Allow the operator to view the generated report and save text and CSV output using chosen filenames. The web implementation must also provide a printable view and downloadable files. No PRIMOS or RUNOFF utilities are required.
+
+## 6. Implementation constraints
+
+- Keep scheduling and validation logic separate from user interface and file-handling code.
+- C++: standard libraries, standalone executable, no external runtime services or database.
+- Web: HTML, CSS and JavaScript, responsive desktop/mobile interface, client-side processing. Do not transmit configuration or staff data to a server.
+- Share configuration formats, business rules and regression datasets between both implementations.
+- No modifications to the original or restored Pascal source. No Oracle APEX, native mobile application, staff availability/leave management, arbitrary shift times, payroll integration, multi-user accounts, manual assignment overrides or automatic optimisation in this release.
+
+## 7. Acceptance tests
+
+The historical inputs are reconstructed from the surviving reports, not original saved configuration files. Create equivalent V4 configuration fixtures under `test/` while keeping the existing input and expected files unchanged.
+
+| Test | Expected result |
+|---|---|
+| Summer 1987, 27 April–10 July | 55 dated rows; 176 nonblank half-day assignments; all six assignment columns and their blank cells match the [historical CSV](../original-PRIMOS/output/summer_1987_expected.csv). |
+| Spring 1988, 11 January–25 March | 55 dated rows; 176 nonblank assignments; all six columns match the [historical CSV](../original-PRIMOS/output/spring_1988_expected.csv), including 29 February. |
+| Gregorian leap years | 29 February 2000 and 2028 accepted; 29 February 1900 and 2100 rejected. |
+| Invalid date and reversed period | 31 April rejected; end before start rejected; no partial rota. |
+| Single-day, midweek and cross-year periods | Correct inclusive dates, weekdays and rotation boundaries. |
+| Holiday on a Monday | No assignment; holiday shown; rotation still takes place. |
+| Weekend visits and holidays | Only configured weekend dates or designated weekend holidays appear. |
+| Mixed AM/PM requirements | Only required sessions allocated; different staff can cover AM and PM. |
+| Conflicting/invalid allocation | Duplicate same-session assignment or nonexistent staff position rejected. |
+| Additional sites and longer names | No hardcoded five-site mapping, no truncation and no column misalignment. |
+| Rotation | Default step visits all positions; historical five-position and four-position rotations reproduce the required sequence; non-coprime step produces a warning. |
+| Save and reload | All settings and staff order preserved; identical logical report on regeneration. |
+| Invalid configuration file | Meaningful error; previous configuration retained. |
+| Text and CSV exports | Correct headings, dates, assignments, blank cells, holiday flags and quoting. |
+| Cross-implementation test | C++ and JavaScript give identical logical results for each valid shared configuration and consistently reject invalid configurations. |
+
+Both historical cases and the additional acceptance tests must pass before the web application is published. Test browser operation on desktop and mobile, including configuration import/export and report downloads.
+
+## 8. Technical specifications
+
+Implementation details will be documented separately:
+
+- `cpp/TECHNICAL_SPECIFICATION.md` — C++ structures, functions, console interface, configuration and report file formats.
+- `web/TECHNICAL_SPECIFICATION.md` — JavaScript structures, functions, browser interface and integration with the Bond & Pollard website.
+
+These documents must implement the same functional rules; changes to shared behaviour must be reflected in this specification and the regression tests.
