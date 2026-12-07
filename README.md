@@ -15,9 +15,9 @@ The application generates a staff rota from interactive input, calculates dates 
 
 The original electronic files were reconstructed in December 2026 from photographs of the surviving printouts, with the assistance of AI. Two historical reports, from summer 1987 and spring 1988, have also been recovered. The original systems documentation is dated 1 June 1987; the Pascal listing records a last modification date of 3 June 1987 and a print date of 5 June 1987.
 
-This README is a new functional specification, technical specification and user guide based on the recovered source and the original [systems documentation](recovered/SYSDOC.DATA) and [user documentation](recovered/USERDOC.DATA). It is not an original 1987 document. Where the implementation differs from the stated requirements, the differences are identified rather than silently corrected.
+This README is a new functional specification, technical specification and user guide based on the recovered source and the original [systems documentation](original-PRIMOS/documentation/SYSDOC.txt) and [user documentation](original-PRIMOS/documentation/USERDOC.DATA). It is not an original 1987 document. Where the implementation differs from the stated requirements, the differences are identified rather than silently corrected.
 
-**Restoration status:** Historical source, CPL, documentation and example reports have been recovered. The transcriptions remain provisional. A Free Pascal port and C++ implementation have not yet been created or tested.
+**Restoration status (7 December 2026):** Historical source, CPL, documentation and example reports have been recovered. The transcriptions remain provisional. The [Free Pascal implementation](pascal/rota.pas) compiles and runs on Windows. The summer 1987 trial reproduces all 55 dated rows and 176 original staff assignments, but exact input reproduction and report alignment remain outstanding. The spring 1988 and boundary regression tests have not yet been run against the port. The C++ implementation is planned; its directory is currently empty.
 
 ## 2. Functional specification
 
@@ -156,18 +156,29 @@ The Pascal program owns data entry, scheduling, calendar processing and report g
 
 | File | Purpose |
 |---|---|
-| [`recovered/ROTA_V3.PAS`](recovered/ROTA_V3.PAS) | Original Pascal source transcription (460 lines) |
-| [`recovered/COMPILE_ROTA.CPL`](recovered/COMPILE_ROTA.CPL) | Compilation and binding script |
-| [`recovered/RUN_ROTA.CPL`](recovered/RUN_ROTA.CPL) | Execution, review and spool script |
+| [`original-PRIMOS/ROTA_V3.PAS`](original-PRIMOS/ROTA_V3.PAS) | Original Pascal source transcription (460 lines) |
+| [`original-PRIMOS/CPL/COMPILE_ROTA.CPL`](original-PRIMOS/CPL/COMPILE_ROTA.CPL) | Compilation and binding script |
+| [`original-PRIMOS/CPL/RUN_ROTA.CPL`](original-PRIMOS/CPL/RUN_ROTA.CPL) | Execution, review and spool script |
 | `ROTA_V3.BIN` | Original compiled object code (not recovered) |
 | `ROTA_V3.RUN` | Original bound executable (not recovered) |
-| `ADVISORY.DATA` | Generated text report; historical examples retained under `tests/` |
-| [`recovered/SYSDOC.DATA`](recovered/SYSDOC.DATA) | Original systems documentation transcription |
-| [`recovered/USERDOC.DATA`](recovered/USERDOC.DATA) | Original user documentation transcription |
+| `ADVISORY.DATA` | Generated text report; historical examples retained under `original-PRIMOS/output/` and working text fixtures under `test/` |
+| [`original-PRIMOS/documentation/SYSDOC.txt`](original-PRIMOS/documentation/SYSDOC.txt) | Original systems documentation transcription |
+| [`original-PRIMOS/documentation/USERDOC.DATA`](original-PRIMOS/documentation/USERDOC.DATA) | Original user documentation transcription |
 
-The original photographs and PDF listings are retained under `original/`. The source transcription is an archival baseline, not a modern Pascal version.
+The original photographs and PDF listings are retained under `original-PRIMOS/archive/`. The source transcription is an archival baseline, not a modern Pascal version. The working implementations and test material are separate from this archive.
+
+| Modern file or directory | Purpose |
+|---|---|
+| [`pascal/rota.pas`](pascal/rota.pas) | Free Pascal implementation, adapted from the recovered source |
+| `pascal/output/` | Locally generated reports, not historical reference output |
+| `cpp/` | Reserved for the planned C++ implementation |
+| [`test/summer_1987/`](test/summer_1987/) | Working summer 1987 input and expected report |
+| [`test/spring_1988/`](test/spring_1988/) | Working spring 1988 input and expected report |
+| [`documents/`](documents/) | Supporting reference material |
 
 ### 3.3 Constants, types and global variables
+
+The following declarations describe the original PRIMOS version. The Free Pascal compatibility changes are documented in section 6.2.
 
 The global constant `n = 5` defines the number of staff positions required by the weekly rota. A separate local variable also named `n` in `get_rota` is initialised to zero; it is not the global constant.
 
@@ -239,6 +250,8 @@ These instructions document the historical workflow. They are not Windows or Fre
 
 The original systems documentation identifies the machine as PRIME 850 (SYSA) and the path as `<CSDA>ZZ>ZZSTUD>`.
 
+The recovered CPL scripts are stored in `original-PRIMOS/CPL/`. On PRIMOS, place copies of the scripts and Pascal source in the same working directory before issuing the following historical commands.
+
 To compile using the recovered script name:
 
 ```text
@@ -299,9 +312,31 @@ ELSE IF a=6 THEN
 
 Remove the semicolon from the preceding branch, as instructed in the original guide, and recompile. Enter at least six staff and configure the sixth site for Monday AM only. This is a documented historical extension example, not a tested change to the archive. A modern general-purpose implementation should avoid requiring source edits for new allocation rules.
 
-### 4.5 Viewing the recovered results today
+### 4.5 Running the restored Free Pascal version (Windows)
 
-The historical reports can already be read using a text editor without installing Pascal. See the text and CSV fixtures in section 5. The archival Pascal source uses Prime-specific constructs and should not be assumed to compile unchanged in Free Pascal. A modern executable will be supplied only after the port is created and tested.
+The archival source remains under `original-PRIMOS/`. Use [`pascal/rota.pas`](pascal/rota.pas) for current development.
+
+1. Open `pascal/rota.pas` in the Free Pascal IDE.
+2. Compile using Alt+F9, then run using Ctrl+F9.
+3. Enter the data as described in section 4.2. For a historical test, follow the corresponding input file under `test/`.
+4. Answer N to retain the generated report and exit.
+5. Open `ADVISORY.DATA` in a fixed-width text editor to review the report. The original filename is retained; the current repository has a `pascal/output/` directory for generated reports. Check the working directory if the file is not there.
+
+The PRIMOS `LF` and `SPOOL` commands are not required on Windows. The report can be viewed or printed using a normal text editor.
+
+If the Free Pascal command-line compiler is on PATH, an alternative build from the repository root is:
+
+```bat
+cd pascal
+fpc rota.pas
+rota.exe
+```
+
+Compilation and interactive execution have been confirmed in the Free Pascal IDE. The command-line build above has not been independently tested, and the installed compiler version and language mode have not yet been recorded.
+
+### 4.6 Viewing the historical results
+
+The recovered reports can be read without installing a compiler. See the text and CSV fixtures in section 5. These are the historical reference data, not the current application output.
 
 ## 5. Testing and verification
 
@@ -317,26 +352,29 @@ Both reports cover eleven complete working weeks with the standard five-site pat
 
 | Test artefact | Summer 1987 | Spring 1988 |
 |---|---|---|
-| Reconstructed input | [Input](tests/summer_1987_input.txt) | [Input](tests/spring_1988_input.txt) |
-| Expected report | [Text](tests/summer_1987_expected.txt) | [Text](tests/spring_1988_expected.txt) |
-| Expected dated assignments | [CSV](tests/summer_1987_expected.csv) | [CSV](tests/spring_1988_expected.csv) |
+| Reconstructed input | [Input](test/summer_1987/summer_1987_input.txt) | [Input](test/spring_1988/spring_1988_input.txt) |
+| Expected report | [Text](test/summer_1987/summer_1987_expected.txt) | [Text](test/spring_1988/spring_1988_expected.txt) |
+| Expected dated assignments | [CSV](original-PRIMOS/output/summer_1987_expected.csv) | [CSV](original-PRIMOS/output/spring_1988_expected.csv) |
 
-The primary evidence is the four original photographs in `original/`: DSC00300–DSC00301 (spring) and DSC00302–DSC00303 (summer). The [test recovery notes](tests/README.md) describe transcription, inferred input and normalisation decisions.
+The primary evidence is the four original photographs in [`original-PRIMOS/archive/photos/out/`](original-PRIMOS/archive/photos/out/): DSC00300–DSC00301 (spring) and DSC00302–DSC00303 (summer). The archival copies of the reconstructed inputs are stored in [`original-PRIMOS/data/`](original-PRIMOS/data/), with the text and CSV reference reports in [`original-PRIMOS/output/`](original-PRIMOS/output/). The `test/` directory contains the working input and text fixtures for the two implementations. Keep the archival copies unchanged. The input sequences are inferred, and printer spacing has been normalised.
 
-A separate logic model was used to compare the reconstructed inputs and expected assignments. All 110 daily records and 352 nonblank half-day assignments matched. This is not a successful compilation or execution of the Pascal source, and it does not prove byte-for-byte fidelity of printer output.
+A separate logic model was used to compare the reconstructed inputs and expected assignments. All 110 daily records and 352 nonblank half-day assignments matched. This independent model check was not an execution test of the Pascal source, and does not establish byte-for-byte fidelity of printer output.
 
 ### 5.2 Regression test procedure for restored versions
 
-First create a separate Free Pascal version and compile it. Do not edit the recovered historical source. Use a disposable working directory containing a future executable and copies of the two input files. For example, once `ROTA_V3_FPC.exe` exists and accepts redirected input, run the following in Windows Command Prompt:
+Compile the working Free Pascal source in `pascal/`; do not edit the recovered historical source. Run the two cases interactively using the input files linked above. Use the exact title, site order, staff names and AM/PM responses in each fixture. Save each generated report separately before the next execution overwrites it. Do not overwrite an expected report.
+
+Automated execution using redirected input remains to be verified (the `Crt` unit and screen clearing may affect it). For example, if redirection is supported and `ADVISORY.DATA` is written in the current working directory, the following commands can be used from the repository root in Windows Command Prompt:
 
 ```bat
-ROTA_V3_FPC.exe < summer_1987_input.txt
-copy ADVISORY.DATA summer_1987_actual.txt
-ROTA_V3_FPC.exe < spring_1988_input.txt
-copy ADVISORY.DATA spring_1988_actual.txt
+cd pascal
+rota.exe < ..\test\summer_1987\summer_1987_input.txt
+copy ADVISORY.DATA output\summer_1987_actual.txt
+rota.exe < ..\test\spring_1988\spring_1988_input.txt
+copy ADVISORY.DATA output\spring_1988_actual.txt
 ```
 
-Screen clearing and interactive input behaviour may require compatibility work before redirection is reliable. Save each report before the next execution overwrites it.
+Create `pascal/output/` first if it does not exist. If the application writes directly to `output/`, adjust the source paths of the copy commands accordingly. These commands are a proposed test procedure, not a verified automated test script.
 
 Acceptance criteria:
 
@@ -349,7 +387,20 @@ Acceptance criteria:
 
 Repeat the same tests for the C++ implementation. Compare the two implementations on additional inputs as well as the historical fixtures; agreement alone is not proof of correctness if both share a defect.
 
-### 5.3 Additional test cases
+### 5.3 Current Free Pascal regression status (7 December 2026)
+
+| Check | Result |
+|---|---|
+| Free Pascal compilation and interactive execution | Passed |
+| Summer 1987 dated weekday rows | 55/55 matched (day number and weekday, in order) |
+| Summer 1987 original six assignment columns | All 176 nonblank assignments matched, and all reference blank cells matched |
+| Summer 1987 additional assignments | 22 unexpected AYT PM assignments in latest trial (AYT configured for both AM and PM) |
+| Summer 1987 report presentation | Heading/separator alignment and exact title still require verification |
+| Spring 1988 and additional boundary cases | Pending execution |
+
+The latest trial output was compared with the recovered summer CSV, allowing for the additional AYT PM column. This confirms the original assignment pattern on that dataset, but is not a full acceptance pass. Repeat using AYT AM only on Tuesday and Thursday and the exact historical title. Correct and verify the remaining presentation differences.
+
+### 5.4 Additional test cases
 
 These are proposed tests, not completed tests or original 1987 results.
 
@@ -395,7 +446,17 @@ These observations concern the recovered transcription and require confirmation 
 
 ### 6.2 Free Pascal restoration
 
-Create a separate version and initially change only what is required for compiler and runtime compatibility. Investigate `VALUE` initialisation, `PAGE` screen clearing, `REWRITE(f_ident,'ADVISORY.DATA')` file opening, indexed-array syntax, empty statement handling and printer control sequences. Establish an explicit Free Pascal language mode and document the compiler version and build instructions after testing.
+The separate Free Pascal version in [`pascal/rota.pas`](pascal/rota.pas) now compiles and runs. The following changes were made or reported during the restoration:
+
+| Original Prime Pascal construct | Free Pascal adaptation |
+|---|---|
+| `VALUE` section | Initialised variable declarations, including individual character elements for `months` and `days` |
+| `rota` array | Renamed to `rota_array` to avoid conflict with the modern program name |
+| `REWRITE(f_ident,'ADVISORY.DATA')` | Separate `ASSIGN` and `REWRITE` calls |
+| `PAGE` | `ClrScr` using the `Crt` unit |
+| Report field widths | Fixed-width day numbers and adjusted heading/separator padding; final alignment remains to be verified |
+
+These changes are recorded from the porting discussion and observed output; the latest working source has not been independently reviewed here. Record the compiler version and language mode, and confirm the final formatting and printer-control treatment against the actual working source.
 
 Preserve historical date semantics and allocation behaviour for the initial regression milestone. Any corrections to date validation, unsupported site handling or AM/PM rendering should be separate, documented changes with their own tests. A Windows batch script can later replace the compile and run CPL scripts without claiming to emulate the PRIMOS spooler.
 
@@ -411,25 +472,47 @@ Follow incremental development: preserve, compile, test, port, test again, then 
 
 | Evidence | Original / recovered artefacts |
 |---|---|
-| Pascal source | [Original listing](original/ROTA_V3_PAS.pdf), [transcription](recovered/ROTA_V3.PAS) |
-| CPL | [Compile listing](original/COMPILE_ROTA_CPL.pdf), [run listing](original/RUN_ROTA_CPL.pdf), recovered scripts in `recovered/` |
-| Systems specification and design | [Original PDF](original/ROTA_SYSTEM_DOC.pdf), [transcription](recovered/SYSDOC.DATA), [notes](recovered/SYSDOC_recovery_notes.md) |
-| User and maintenance instructions | [Original PDF](original/USER_DOC.pdf), [transcription](recovered/USERDOC.DATA), [notes](recovered/USERDOC_recovery_notes.md) |
-| Historical output | Four photographs in `original/` and test fixtures in `tests/` |
+| Pascal source | [Original listing](original-PRIMOS/archive/pdf/ROTA_V3_PAS.pdf), [transcription](original-PRIMOS/ROTA_V3.PAS) |
+| CPL | [Compile listing](original-PRIMOS/archive/pdf/COMPILE_ROTA_CPL.pdf), [run listing](original-PRIMOS/archive/pdf/RUN_ROTA_CPL.pdf), [compile script](original-PRIMOS/CPL/COMPILE_ROTA.CPL), [run script](original-PRIMOS/CPL/RUN_ROTA.CPL) |
+| Systems specification and design | [Original PDF](original-PRIMOS/archive/pdf/ROTA_SYSTEM_DOC.pdf), [transcription](original-PRIMOS/documentation/SYSDOC.txt), [notes](original-PRIMOS/documentation/SYSDOC_recovery_notes.md) |
+| User and maintenance instructions | [Original PDF](original-PRIMOS/archive/pdf/USER_DOC.pdf), [transcription](original-PRIMOS/documentation/USERDOC.DATA), [notes](original-PRIMOS/documentation/USERDOC_recovery_notes.md) |
+| Historical output | [Original photographs](original-PRIMOS/archive/photos/out/), [recovered output](original-PRIMOS/output/) and working fixtures in `test/` |
 
 The systems documentation banner records a last modification of 3 June 1987 at 15:43; the user documentation banner records 5 June 1987 at 09:15. Both documents were printed in June 1987. The original paper listings remain the authoritative historical source. Whitespace, ambiguous characters, printer control codes and inferred answers require qualification; the photographs do not establish byte-identical originals.
 
 ### 7.2 Repository layout
 
 ```text
-ROTA/
-  README.md
-  original/       Original PDF listings and output photographs
-  recovered/      Transcribed Pascal, CPL, systems and user documentation
-  tests/          Historical input, expected reports, CSV and test notes
+rota/
+├── README.md
+├── documents/                    Supporting reference material
+├── original-PRIMOS/              Historical baseline — preserve unchanged
+│   ├── ROTA_V3.PAS
+│   ├── CPL/
+│   │   ├── COMPILE_ROTA.CPL
+│   │   └── RUN_ROTA.CPL
+│   ├── archive/
+│   │   ├── pdf/                  Original PDF listings
+│   │   └── photos/out/           Original report photographs
+│   ├── data/                     Reconstructed input files
+│   ├── documentation/            Recovered systems and user documentation
+│   └── output/                   Recovered reports (TXT and CSV)
+├── pascal/
+│   ├── rota.pas                  Working Free Pascal source
+│   └── output/                   Generated reports (local)
+├── cpp/                          Planned C++ implementation (empty)
+└── test/
+    ├── spring_1988/
+    │   ├── spring_1988_input.txt
+    │   └── spring_1988_expected.txt
+    └── summer_1987/
+        ├── summer_1987_input.txt
+        └── summer_1987_expected.txt
 ```
 
-Future `freepascal/` and `cpp/` directories are proposed; they are not included in the historical archive.
+The repository is organised by application rather than programming language. Both modern implementations use the same historical fixtures in `test/`. The original PRIMOS source, scripts, recovered documentation and reference output are kept separate from the working versions.
+
+The layout excludes transient compiler files, IDE backups, executables and generated reports from the intended source-controlled baseline. A root `.gitignore` and `CHANGELOG.md` are recommended; they were not present in the supplied staged-file listing. Empty directories such as `cpp/` are not tracked by Git until they contain a file.
 
 ### 7.3 Restoration checklist
 
@@ -439,9 +522,13 @@ Future `freepascal/` and `cpp/` directories are proposed; they are not included 
 - [x] Cross-check historical assignment data using a separate model.
 - [x] Consolidate historical archive and write modern README.
 - [ ] Verify uncertain characters against original paper printouts.
-- [ ] Commit archival baseline to the Pascal repository.
-- [ ] Create and compile Free Pascal-compatible version.
-- [ ] Execute historical and boundary regression tests.
+- [x] Organise the application-specific `rota` repository.
+- [ ] Complete staging housekeeping and commit the archival baseline to `rota`.
+- [x] Create, compile and interactively run Free Pascal-compatible version.
+- [x] Compare the summer 1987 trial's original assignment columns with the historical reference.
+- [ ] Complete the exact summer 1987 regression test, including input and presentation corrections.
+- [ ] Execute spring 1988 and boundary regression tests.
+- [ ] Commit and tag the verified Free Pascal baseline.
 - [ ] Port to C++ and compare behaviour.
 - [ ] Review institutional ownership, publication permissions and staff privacy.
 - [ ] Publish approved downloads, blog article and LinkedIn post.
