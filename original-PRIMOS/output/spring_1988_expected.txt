@@ -1,0 +1,101 @@
+SPRING TERM 1988
+
+       JDX (am) JDX (pm) AYT (am) HOL (pm) DID (pm) GAS (pm)
+11 M J F        F
+12 T   G        G        F        H
+13 W   H        H                          G        A
+14 T   A        A        F        H
+15 F   B        B
+
+       ------------------------------------------------------
+
+       JDX (am) JDX (pm) AYT (am) HOL (pm) DID (pm) GAS (pm)
+18 M J C        C
+19 T   D        D        C        E
+20 W   E        E                          D        F
+21 T   F        F        C        E
+22 F   G        G
+
+       ------------------------------------------------------
+
+       JDX (am) JDX (pm) AYT (am) HOL (pm) DID (pm) GAS (pm)
+25 M J H        H
+26 T   A        A        H        B
+27 W   B        B                          A        C
+28 T   C        C        H        B
+29 F   D        D
+
+       ------------------------------------------------------
+
+       JDX (am) JDX (pm) AYT (am) HOL (pm) DID (pm) GAS (pm)
+ 1 M F E        E
+ 2 T   F        F        E        G
+ 3 W   G        G                          F        H
+ 4 T   H        H        E        G
+ 5 F   A        A
+
+       ------------------------------------------------------
+
+       JDX (am) JDX (pm) AYT (am) HOL (pm) DID (pm) GAS (pm)
+ 8 M F B        B
+ 9 T   C        C        B        D
+10 W   D        D                          C        E
+11 T   E        E        B        D
+12 F   F        F
+
+       ------------------------------------------------------
+
+       JDX (am) JDX (pm) AYT (am) HOL (pm) DID (pm) GAS (pm)
+15 M F G        G
+16 T   H        H        G        A
+17 W   A        A                          H        B
+18 T   B        B        G        A
+19 F   C        C
+
+       ------------------------------------------------------
+
+       JDX (am) JDX (pm) AYT (am) HOL (pm) DID (pm) GAS (pm)
+22 M F D        D
+23 T   E        E        D        F
+24 W   F        F                          E        G
+25 T   G        G        D        F
+26 F   H        H
+
+       ------------------------------------------------------
+
+       JDX (am) JDX (pm) AYT (am) HOL (pm) DID (pm) GAS (pm)
+29 M F A        A
+ 1 T M B        B        A        C
+ 2 W   C        C                          B        D
+ 3 T   D        D        A        C
+ 4 F   E        E
+
+       ------------------------------------------------------
+
+       JDX (am) JDX (pm) AYT (am) HOL (pm) DID (pm) GAS (pm)
+ 7 M M F        F
+ 8 T   G        G        F        H
+ 9 W   H        H                          G        A
+10 T   A        A        F        H
+11 F   B        B
+
+       ------------------------------------------------------
+
+       JDX (am) JDX (pm) AYT (am) HOL (pm) DID (pm) GAS (pm)
+14 M M C        C
+15 T   D        D        C        E
+16 W   E        E                          D        F
+17 T   F        F        C        E
+18 F   G        G
+
+       ------------------------------------------------------
+
+       JDX (am) JDX (pm) AYT (am) HOL (pm) DID (pm) GAS (pm)
+21 M M H        H
+22 T   A        A        H        B
+23 W   B        B                          A        C
+24 T   C        C        H        B
+25 F   D        D
+
+       ------------------------------------------------------
+

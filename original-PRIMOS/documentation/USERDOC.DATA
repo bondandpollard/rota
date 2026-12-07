@@ -1,0 +1,119 @@
+ADVISORY ROTA
+
+USER DOCUMENTATION
+
+1) At PRIMOS level type :-
+
+CPL ADV.CPL
+
+2) You will be asked to enter the date on which the term starts. Type the day
+   then press [ENTER] then the month [ENTER] then the year [ENTER].
+
+3) You will be asked to enter the date on which the term ends. Type the day
+   then press [ENTER] then the month [ENTER] then the year [ENTER].
+
+4) Enter the number of Bank Holidays which occur during the term (0 if there
+   are none) - You may specify up to 8.
+
+5) If there are Bank Holidays during the term, you will be asked to enter the
+   day, month and year of each one in turn.
+
+6) Enter the number of sites to be visited on the rota (max. 10)
+
+7) Type in the name of each site in turn, you may use only 3 letters for the
+   site name. Press [ENTER] when you've typed each name.
+
+8) Enter the number of staff on the rota (max. 20)
+
+9) Type in the name of each member of staff in turn, you may use up to 8
+   letters per name.
+
+10) You will now be asked for each site in turn and for each day of the week
+    (Mon to Fri), :-
+
+VISIT <day> (Y/N) ?
+
+    If you reply Y, you will be asked :-
+
+VISIT AM <day> (Y/N) ?
+VISIT PM <day> (Y/N) ?
+
+Answer Y to both if you want the advisory desk to be manned all day at that
+site, and that day of the week.
+
+11) You will be asked to enter the title of the rota (up to 30 characters long)
+
+12) The file ADVISORY.DATA will be opened, the rota will be written to it, then
+    the file will be closed.
+
+13) When asked if you wish to Re-enter the rota, type N OR THE ROTA YOU HAVE
+    JUST DONE WILL BE LOST !
+
+14) The rota will be displayed on the VDU
+
+15) You will be asked if you wish to SPOOL ADVISORY.DATA, type Y to SPOOL it.
+    If you typed Y, you will be asked to enter the number of copies. Enter a
+    number and press [ENTER]. A list of the SPOOL QUEUE will be displayed.
+
+PRINTING A LETTER QUALITY ROTA
+
+If you wish to have the rota printed at the LETTER printer, follow these
+insrtuctions.
+
+Carry out steps 1 to 14 as described above.
+
+15) When asked 'DO YOU WANT TO SPOOL ADVISORY.DATA ?', reply N. You will then
+    be at PRIMOS level.
+
+16) ED ADVISORY.DATA <-option> [<-option>] (as for your terminal)
+
+17) Delete these lines :-
+
+    [4 w
+    [0 w
+
+18) Put a 1 at the start of the file.
+
+19) Put a 1 next to the heading of every 7th week.
+
+20) File ADVISORY.DATA (or another name of your choice)
+
+21) At PRIMOS level type :-
+
+    SPOOL <filename>.<ext> -FTN -AT LETTER -LIST
+
+(Where <filename>.<ext> is the name of the file containing your edited rota)
+
+22) Your rota has been spooled to LETTER.
+
+ADDING SITES TO THE ROTA
+
+In order to allow the rota to work when there are more than the present 5
+sites, certain parts of the PASCAL source code will need to be altered, and
+ROTA_V3 will need to be recompiled using ROTA_V3.CPL .
+
+Below, I have outlined the steps for adding another site to the rota. The site
+will be visited on Monday mornings by the 6th person in the list of staff on
+the rota.
+
+ROTA_V3.PAS
+
+CONST
+     n=6;
+
+PROCEDURE get_rota;
+
+Add this line in the IF visit[a][b]>0 THEN section :-
+
+ELSE IF a=6 THEN
+     rota[a][b]:=6;
+
+NB: REMOVE THE SEMI-COLON FROM THE PREVIOUS LINE.
+
+When you have made these changes, FILE ROTA_V3.PAS
+At PRIMOS level type :-
+
+CPL ROTA_V3.CPL
+
+When the program has been compiled, you may execute it as described above.
+Remember that you visit site 6 on Monday (am) !

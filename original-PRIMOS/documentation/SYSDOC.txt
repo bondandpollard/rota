@@ -1,0 +1,298 @@
+ADVISORY ROTA
+
+SYSTEMS DOCUMENTATION
+
+Date      : 01/06/87
+Programmer: IAN BOND
+Language  : PASCAL
+Machine   : PRIME 850 (SYSA)
+
+PATH      : <CSDA>ZZ>ZZSTUD>
+ ADV.CPL - CPL file which calls PASCAL program
+ ROTA_V3.PAS - PASCAL source code
+ ADVISORY.DATA - Text file poduced
+
+SPECIFICATION OF PROGRAM.
+
+This program is designed to produce a print-out of the Advisory Rota for the
+Manchester Polytechnic programming staff.
+
+The program allows for up to 10 sites to be visited, from 1 to 10 half day
+visits per site, and between 1 and 20 members of staff on the rota.
+
+Each rota covers the period of 1 term, eg:-
+
+1987 - 1988
+
+Autumn 28/09/87 - 18/12/87
+Spring 11/01/88 - 25/03/88
+Summer 11/04/88 - 08/07/88
+
+Any Bank Holidays which occur during the term must be specified by the user,
+when prompted, so that advisory visits are not scheduled for those days.
+
+ADV.CPL
+
+This is a CPL file which :-
+
+1) Deletes ADVISORY.DATA (The text file containing the rota) if it already
+   exists
+2) Runs ROTA_V3 (The PASCAL program which produces ADVISORY.DATA)
+3) Lists ADVISORY.DATA to the screen so that it can be checked
+4) Asks the operator if he/she wishes to spool the file, If ADVISORY.DATA is to
+   be spooled asks how many copies, then spools ADVISORY.DATA at ULC, finally
+   listing the spool queue.
+
+ROTA_V3 (PASCAL program which produces the rota)
+
+GLOBAL CONSTANT N - the number of staff required to fill the rota during any
+                    one week (currently N=5)
+GLOBAL VARIABLES
+
+MONTHS - an array containing the first letter of each month (JFMAMJJASOND)
+DAYS   - an array containing the first letter of each week-day (SMTWTFS)
+STAFF_NAME - an array which stores the names of staff on the rota
+SITE_NAME  - an array which stores the names of the sites
+ST_DATE - date term starts on
+    ST_DATE[0]=dd, ST_DATE[1]=mm, ST_DATE[2]=yy.
+END_DATE - date term ends
+    END_DATE[0]=dd, END_DATE[1]=mm, END_DATE[2]=yy.
+CUR_DATE - current date (used when calculating rota)
+    CUR_DATE[0]=dd, CUR_DATE[1]=mm, CUR_DATE[2]=yy.
+VISIT - an array of sites*days of week values :-
+    0 - no visit that day
+    1 - visit (am)
+    2 - visit (pm)
+    3 - visit all day (am) and (pm)
+eg.
+    visit[1][1]=3 :visit site 1 on MON all day
+ROTA - an array of sites*days giving which member of staff in rota visits a
+particular site at a particular time,
+eg.
+        M   T   W   T   F
+    JDX n   n+1 n+2 n+3 n+4
+    AYT 0   n   0   n   0
+    HOL 0   n+2 0   n+2 0
+    DID 0   0   n+1 0   0
+    GAS 0   0   n+3 0   0
+
+n - Posn. in STAFF_NAMES of person who is selected for that site/day
+0 - no visit to that site so no one picked from STAFF_NAMES.
+
+HD - array giving when each site is visited during any one week (used for
+printing headings of rota), values:-
+    0 - no visit to site that week (default)
+    1 - visit (am) only
+    2 - visit (pm) only
+    3 - visit (am) and (pm)
+
+eg.
+    HD[1]=3 :visit site 1 (am) and (pm) each week
+
+DAYS_IN_MONTH - array giving no. days in each month of the year so that the
+program can increment the current month when the previous month has ended, and
+also calculate the week day for the current date.
+
+BANK_HOL - array which stores the dates on which Bank Holidays occur during the
+term, so that visits aren't scheduled on those days.
+eg.
+    BANK_HOL[1][0]=dd of 1st Bank Holiday
+    BANK_HOL[1][1]=mm of 1st Bank Holiday
+    BANK_HOL[1][2]=yy of 1st Bank Holiday
+NUM_SITES :INTEGER giving the number of sites in the rota
+NUM_STAFF :INTEGER giving the number of staff in the rota
+DAY       :INTEGER giving week day 0 to 6 (0=Sunday etc.)
+NUM_BH    :INTEGER giving number of Bank Holidays in term
+LY        :BOOLEAN TRUE if current year is Leap Year (CUR_DATE[2])
+START     :BOOLEAN TRUE if 1st day of term
+END_OF_TERM :BOOLEAN TRUE if current date=end date
+ERROR     :BOOLEAN TRUE if error occurs (value out of range etc.)
+F_IDENT   :TEXT file handle for ADVISORY.DATA
+ASK       :CHAR used to store reply to (Y/N) query.
+
+The PROCEDURES
+
+MAIN
+
+Clears screen and prints a welcoming message
+Calls GET_DATA which gets data needed for the rota from terminal
+Calls OUT_ROTA which outputs the rota to ADVISORY.DATA
+Asks if the user wishes to re-enter the rota and lose the one they've just done
+,exiting from program when the user types N.
+(control is returned to ADV.CPL)
+
+GET_DATA
+
+Calls GET_START to get the date term starts
+Checks that date given is valid
+Calls GET_END to get date term ends
+Checks that date given is valid
+Checks that the date the term ends on is after the start date !
+Calls GET_BH to get the dates on which Bank Holidays occur into BANK_HOL
+Gets NUM_SITES and checks value is in range
+Calls GET_SITES to get the names of the sites into SITE_NAME
+Gets NUM_STAFF and checks value is in range
+Calls GET_STAFF to get the names of staff into STAFF_NAME
+Calls WHEN_VISIT
+
+WHEN_VISIT
+
+LOCAL VARIABLES :-
+a :INTEGER posn. of site ie. SITE_NAME[a]
+b :INTEGER day of week site visited 1 to 5 (Mon - Fri)
+c :INTEGER set to 1 if site visited (am), else 0
+d :INTEGER set to 2 if site visited (pm), else 0
+VISIT[a][b]:=c+d; values:-
+    0=no visit to site
+    1=visit (am) only
+    2=visit (pm) only
+    3=visit (am) and (pm)
+eg. VISIT[1][2]=3 - visit site 1 on Tue (am and pm)
+
+Calls GET_ROTA
+Calls GET_HD
+
+GET_ROTA
+
+LOCAL VARIABLES :-
+a :INTEGER number of site (SITE_NAME[a])
+b :INTEGER day of week 1 to 5 (Mon - Fri)
+n :INTEGER (0 to 5)
+The array ROTA[a][b] is filled as follows :-
+n:=0;
+        M   T   W   T   F
+    JDX n+1 n+2 n+3 n+4 n+5
+    AYT n   n+1 n   n+1 n
+    HOL n   n+3 n   n+3 n
+    DID n   n   n+2 n   n
+    GAS n   n   n+4 n   n
+
+ROTA[a][b]=0 the site is not visited
+
+GET_HD
+
+LOCAL VARIABLES :-
+a :INTEGER number of site (SITE_NAME[a])
+b :INTEGER day of week 1 to 5 (Mon - Fri)
+v_am, v_pm :BOOLEAN (see below)
+
+VISIT[a][b] is checked, and v_am is set TRUE if site a is visited (am), v_pm
+set TRUE if site a visited (pm).
+
+If the site is visited (am) only
+    HD[a] is set to 1
+If the site is visited (pm) only
+    HD[a] is set to 2
+If the site is visited both (am) and (pm)
+    HD[a] is set to 3
+ELSE
+    HD[a] is set to 0 - Which should not happen !!
+The array HD is used when printing out the rota headings.
+
+OUT_ROTA
+
+This procedure asks for the title of the rota, storing it in an array called
+TITLE,
+Opens the file ADVISORY.DATA to disk, all output goes to this file,
+Sends ESC[4 w to the file, which when the file is spooled, puts ULC
+into condensed mode,
+The ST_DATE is copied into CUR_DATE,
+START is set TRUE, END_OF_TERM is set FALSE, ERROR is set FALSE,
+The PROCEDURE CALC is called, incrementing the date, START is set FALSE then
+CHECK is called, until either END_OF_TERM or ERROR become TRUE.
+If ERROR is FALSE when loop terminates, calc is called again to print the last
+day of term,
+Sends ESC[0 w to the file to cancel condensed mode.
+ADVISORY.DATA is closed
+
+CHECK
+
+This procedure checks the current date, and if it = the end date then
+END_OF_TERM is set to TRUE.
+
+CALC
+
+This procedure sets LY TRUE if its a Leap Year, or else LY is FALSE
+The week day (DAY) is calculated
+If DAY=1 (Monday) then INC_ROTA is called
+The current date (CUR_DATE) is checked to see if is a Bank Hol. If it is then
+FLAG_BH is set TRUE,
+If it isn't a Bank Hol. and it is Mon - Fri then procedure PRINT is called
+If it is a Bank Hol. then,
+    If it is Monday HEAD is called
+    The date, day and BANK HOLIDAY is output
+    If it is Friday LINE is called
+
+The current date (CUR_DATE) is incremented.
+
+HEAD
+
+This procedure prints out the heading of the rota (to ADVISORY.DATA).
+The array HD is checked to specify when each site is visited during the week.
+(see previous notes)
+
+LINE
+
+This procedure prints out a line of -'s to seperate each week. HD is checked so
+that this line is the same length as the headings.
+
+PRINT
+
+This procedure controls the output of the rota for each day of the week.
+If it's a Monday or the start of the term, HD is called to print the heading,
+The date and day is output,
+CHK_ROTA is called,
+If it's a Friday then LINE is called.
+
+CHK_ROTA
+
+LOCAL VARIABLES :-
+a :INTEGER number of site (1 to NUM_SITES)
+r :INTEGER value in ROTA[a][day]
+
+If no visit to the site a on that day (ROTA[a][day]=0) then a blank space
+corresponding to the width of the heading (HD[a]) of that site is printed.
+If the site is visited on that day then,
+    r:=ROTA[a][day];  (posn. in STAFF_NAME of person to visit site)
+    If the site is visited (am) OR (pm) ONLY then,
+        call PR_NAME(r) once
+    ELSE
+        call PR_NAME(r) twice.
+
+PR_NAME(r)
+
+r :INTEGER passed to this procedure from CHK_ROTA
+
+LOCAL VAR :-
+a :INTEGER loop control variable for padding name printed to field width
+len :INTEGER length of name to be printed (STAFF_NAME[r])
+
+If r is in range then print STAFF_NAME[r] and pad it to the field width,
+Else set ERROR to TRUE.
+
+NB: ERROR would become TRUE in this case because there are not enough members
+of staff to allow the present rota system to work as defined in GET_ROTA.
+
+INC_ROTA - called from CALC
+
+(GLOBAL CONST N - the number of staff required to fill rota (5) )
+
+LOCAL VAR :-
+l :INTEGER loop control variable
+x :INTEGER the number of staff on the list who are not required to fill the
+    rota that week. (N - the number of staff required)
+
+This procedure changes the positions of the names in STAFF_NAME, so that the
+members of staff take it in turns to visit each site..
+
+If there are more staff in the rota than needed (some spare staff each week),
+then all the names after Nth position in the week are placed at the top of the
+list, and the rest of the names are moved to below these.
+
+If there are only just enough staff to do the rota, i.e. each member is used
+every week, then the person at the bottom of the list of staff is placed at the
+top.
+
+NB:- The GLOBAL CONSTANT N defines how many staff from the list are needed to
+fill one weeks rota (5 at the moment). N must be changed whenever MORE staff
+are required to fill a weeks rota.

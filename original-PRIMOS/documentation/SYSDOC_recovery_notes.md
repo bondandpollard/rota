@@ -1,0 +1,5 @@
+# Systems documentation recovery notes (2026-12-05)
+
+`SYSDOC.DATA` is a manual transcription of PDF pages 2–6, with repeated print headers, overlapping photographed lines and page breaks removed. Whitespace and matrix alignment are normalised. PDF page 1 is the original spooler banner, retained in the original PDF rather than transcribed as document body. The banner gives SYSDOC.DATA as the filename, 3 June 1987 15:43:00 as the modification timestamp, and 5 June 1987 as the spool date.
+
+The text is provisional: small punctuation, original spellings, and the exact spacing of the printer escape sequences (read as ESC[4 w and ESC[0 w) require checking against the physical listing. The documentation calls the execution script ADV.CPL; the recovered script is currently archived as RUN_ROTA.CPL. The documentation's PRINT section refers to HD, whereas the source calls HEAD; the original wording is retained. The documented 1–20 staff / 10 site limits should not be interpreted as proof that every combination works with the fixed GET_ROTA assignment matrix. No code has been changed or run as part of this addition.
