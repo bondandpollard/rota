@@ -417,16 +417,16 @@ Use new output filenames: unattended generation refuses to overwrite existing fi
 Open [`web/index.html`](web/index.html) in a modern browser, keeping the four runtime files (`index.html`, `rota.css`, `rota-engine.js` and `rota.js`) together. No compilation, installation, registration, database or web server is required for normal local use, subject to browser policy. The same files can be served from a static website directory.
 
 1. Select **Load sample** to try a fictional example, or **Load TSV file** to open an existing configuration. The [summer 1987](test/cpp-test/summer_1987.tsv) and [spring 1988](test/cpp-test/spring_1988.tsv) configurations can be loaded in either modern implementation.
-2. To start from scratch, select **New configuration**. Enter the report title and inclusive start/end dates in `YYYY-MM-DD` format. Enter staff in initial rotation order and holidays, one per line. Leave the holiday list blank if none apply.
+2. To start from scratch, select **New configuration**. Enter the report title and inclusive start/end dates in `DD-MM-YYYY` format (for example, `08-12-2026`). Enter staff in initial rotation order and holidays in `DD-MM-YYYY` format, one per line. Leave the holiday list blank if none apply.
 3. Set the weekly left rotation. The normal default is one position (zero for a single staff member). Use zero to disable rotation. A nonzero step that does not visit every position produces an advisory warning.
 4. Select **Add site**, enter its name and choose a numbered staff position or **None** for each AM and PM session. Rename or move sites without losing their allocations. Deleting a site requires confirmation and removes its visits. Staff positions retain their numeric meaning when the staff list is edited.
-5. Select **Generate rota**. Correct any validation errors before generating again. The report displays dated assignments, week boundaries and designated holidays.
+5. Select **Generate rota**. Correct any validation errors before generating again. The report displays dates in `DD-MM-YYYY` format, week boundaries and designated holidays.
 6. Enter a configuration filename and select **Save TSV** to retain the settings for later use in either C++ or the browser. A successful load replaces the current configuration; a failed import retains it.
 7. Enter the desired report filenames and select **Download text** or **Download CSV**. Select **Print report** for the browser's print dialog. Download locations and duplicate filenames are managed by the browser.
 
 Changing the configuration invalidates the previous report; regenerate before exporting. Save the configuration before refreshing or closing the page, because unsaved settings are not persisted. Configuration and report processing take place locally in the browser. The application does not send staff or site data to a server.
 
-The web application uses the same UTF-8 TSV configuration format and scheduling rules as C++. See the [Web Technical Specification](web/TECHNICAL_SPECIFICATION.md) for technical details. Python, Node.js and Playwright are development/test dependencies only; users do not need them.
+The web application uses the same UTF-8 TSV configuration format and scheduling rules as C++. Dates in saved TSV configurations and downloaded text and CSV reports remain in `YYYY-MM-DD` format. The browser converts dates on import, entry and display; the on-screen and printed reports use `DD-MM-YYYY`. See the [Web Technical Specification](web/TECHNICAL_SPECIFICATION.md) for technical details. Python, Node.js and Playwright are development/test dependencies only; users do not need them.
 
 ## 5. Testing and verification
 
@@ -589,13 +589,15 @@ The execution times above relate to the recorded pre-refactoring Windows runs. T
 
 The engine tests reuse 15 engine-level C++ test cases and add a record-order/Unicode case. They compare text and CSV output byte-for-byte with the compiled C++ reference for valid test configurations, check independent historical and Gregorian calendar expectations, compare rotation warnings and invalid-input outcomes, and verify that JavaScript-saved configurations reload correctly in both implementations.
 
-The five automated browser tests cover:
+The five original automated browser tests cover:
 
 - Mobile-width presentation and print behaviour.
 - New configuration and validation.
 - Save/reload and failed configuration import.
 - Site maintenance and rotation.
 - Historical summer 1987 and spring 1988 imports, report rendering and downloads.
+
+A sixth browser test, `test_uk_date_interface_and_iso_exports`, covers UK date entry and display, invalid dates and periods, leap day, holiday handling, printing and ISO file export/reload. The original test results below relate to the previous interface; rerun the browser suite after applying the date-format change.
 
 Both historical rotas match the original dates and all six assignment columns, including 176 populated and 154 blank cells per case (352 populated assignments in total). The historical reference files and C++ fixtures remain unchanged.
 

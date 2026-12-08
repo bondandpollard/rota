@@ -1,6 +1,6 @@
 # ROTA — Web Technical Specification
 
-**Version:** 1.0 — completed web implementation; deployment pending  
+**Version:** 1.1 — UK date presentation; browser regression verification pending  
 **Date:** 8 December 2026  
 **Functional requirements:** [FUNCTIONAL_SPECIFICATION.md](../documents/FUNCTIONAL_SPECIFICATION.md)  
 **Reference implementation:** [C++ Technical Specification](../cpp/TECHNICAL_SPECIFICATION.md)
@@ -53,12 +53,14 @@ The configuration record format is defined in the [C++ Technical Specification](
 
 ## 3. Browser interface
 
-- Enter title and dates in ISO format, staff names and holidays one per line, and the weekly rotation step. Empty lines in the multiline lists are ignored. The staff order determines the numeric positions; changing the list does not rewrite visit allocations. An invalid staff position remains visible for correction.
+- Enter the title, start/end dates in `DD-MM-YYYY` format, staff names and holidays (also `DD-MM-YYYY`) one per line, and the weekly rotation step. Empty lines in the multiline lists are ignored. The staff order determines the numeric positions; changing the list does not rewrite visit allocations. An invalid staff position remains visible for correction.
 - Add a site with an empty seven-by-two visit matrix. Rename or move the entire site, retaining its visits. Deletion requires confirmation; the final site cannot be deleted. Temporarily invalid draft names and configurations are permitted but cannot be saved or generated.
 - Use `Load TSV file` to import a local configuration. Parse and validate the candidate before replacing the active draft. If loading fails, retain the previous draft and report. A successful import or any subsequent edit invalidates the current report. Ignore an asynchronous import if a newer import or edit has superseded it.
 - `New configuration` and `Load sample` replace the current draft after confirmation. The sample contains fictional staff and site names rather than historical staff data. The default rotation follows staff count until the operator explicitly edits it; imported rotations are preserved.
 - `Generate rota` validates the draft, generates a report from the engine, renders a table with week boundaries and displays an advisory rotation warning if required. An invalid draft cannot generate a partial report.
 - Save TSV or download text/CSV with user-selected leaf filenames. Blob URLs provide downloads without server-side data submission. The browser manages destination directories and overwrite/duplicate-file prompts. `Print report` invokes the browser print interface; print CSS hides the configuration and controls. Large numbers of columns may require a suitable print scale or paper size.
+
+The browser draft stores dates in `DD-MM-YYYY` format. Imported ISO dates are converted for display; before saving or generating, the draft is converted to an ISO candidate and validated by the engine. The on-screen and printed report displays `DD-MM-YYYY`. The engine, TSV schema and text/CSV exports retain `YYYY-MM-DD`, preserving compatibility with C++. Invalid entered dates are reported in the input format.
 
 All user-supplied text is inserted using text content or input values rather than HTML injection. No configuration is persisted in cookies or local storage. Refreshing the page discards unsaved changes. Very large reports may exhaust memory or make the browser unresponsive, because both the generated data and HTML table are held in memory. CSV values remain unchanged for compatibility; import untrusted fields as text in spreadsheet software.
 
@@ -66,7 +68,7 @@ All user-supplied text is inserted using text content or input values rather tha
 
 | State | Responsibility |
 |---|---|
-| `config` | Editable configuration; may be temporarily invalid. |
+| `config` | Editable configuration with UK-format dates; may be temporarily invalid. |
 | `report` | Current generated report, or `null` after configuration changes. |
 | `revision`, `importRequest` | Counters used to prevent an older asynchronous import from replacing more recent edits or imports. |
 | `rotationEdited` | Preserve an explicitly chosen or imported rotation rather than applying the staff-count default. |
@@ -76,10 +78,11 @@ All user-supplied text is inserted using text content or input values rather tha
 | `element`, `emptyConfig`, `sampleConfig` | DOM lookup and initial/fictional sample configuration creation. |
 | `clearMessage`, `showMessage`, `attempt` | Clear and display errors or advisory warnings; handle synchronous action errors. |
 | `invalidateReport`, `configurationChanged`, `replaceConfig` | Manage draft changes, report invalidation and replacement of the configuration. |
+| `displayDate`, `inputDate` | Convert ISO dates for display and convert/validate UK input using the engine calendar. |
 | `readNonblankLines`, `renderStaff` | Read staff/holiday lines and display the numbered staff reference. |
 | `makeButton`, `makeCell`, `moveSite` | Construct interface controls and move sites without losing visits. |
 | `makeVisitSelect`, `makeSiteControls`, `makeVisitTable`, `renderSites` | Construct site maintenance controls and weekly allocation tables. |
-| `validatedConfig` | Read the current rotation field and validate a candidate configuration without altering the draft. |
+| `validatedConfig` | Read the current rotation field, convert draft dates to ISO and validate a candidate without altering the draft. |
 | `renderReport`, `download` | Display the report and initiate browser-managed file downloads. |
 
 Event handlers connect the HTML controls to these functions. The file import handler decodes UTF-8, validates the replacement through the engine and checks both counters before replacing the draft. The generate handler invalidates the previous report before validation, renders a successful result, then displays any rotation warning. The HTML element identifiers and CSS classes form the interface contract between the four runtime files. CSS provides responsive layout and a landscape print stylesheet that hides configuration and export controls.
@@ -119,7 +122,9 @@ The developer confirmed the following Windows results. The initial timed runs pr
 
 Final execution times were not recorded in the developer's confirmation. The C++ reference separately passed all 23 regression tests after its readability refactoring (2.073 seconds), giving 44 successful automated tests across the two modern implementations.
 
-The engine suite checks both historical cases (55 dates and 176 assignments per case), independent calendar expectations, validation, configuration round trips and byte-for-byte text/CSV comparisons against C++ for the tested valid configurations. The browser suite contains five tests: `test_mobile_and_print`, `test_new_configuration_and_validation`, `test_save_reload_and_failed_import`, `test_site_maintenance_and_rotation` and `test_summer_and_spring`.
+The engine suite checks both historical cases (55 dates and 176 assignments per case), independent calendar expectations, validation, configuration round trips and byte-for-byte text/CSV comparisons against C++ for the tested valid configurations. The original browser suite contains five tests: `test_mobile_and_print`, `test_new_configuration_and_validation`, `test_save_reload_and_failed_import`, `test_site_maintenance_and_rotation` and `test_summer_and_spring`.
+
+The date-presentation enhancement adds `test_uk_date_interface_and_iso_exports` and updates the existing date-entry test. The earlier results are retained as the baseline; rerun the six browser tests to verify this change.
 
 The original managed Chromium navigation restriction prevented browser testing in the earlier environment; it did not prevent the subsequent successful Windows runs. No outstanding functional defects were identified by the completed tests.
 

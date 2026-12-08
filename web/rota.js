@@ -78,9 +78,33 @@ function readNonblankLines(text) {
     return text.split(/\r?\n/).map(engine.trim).filter(line => line !== '');
 }
 
+// Convert canonical engine dates for the UK browser interface.
+function displayDate(text) {
+    return text === '' ? '' : text.slice(8, 10) + '-' + text.slice(5, 7) + '-' + text.slice(0, 4);
+}
+
+// Validate the input format, then delegate calendar validation to the engine.
+function inputDate(text, label) {
+    if (!/^\d{2}-\d{2}-\d{4}$/.test(text)) {
+        throw new Error(label + ': expected DD-MM-YYYY' + (text ? ': ' + text : ''));
+    }
+    const iso = text.slice(6, 10) + '-' + text.slice(3, 5) + '-' + text.slice(0, 2);
+    try {
+        engine.parseDate(iso);
+    } catch (error) {
+        throw new Error(label + ': invalid date: ' + text);
+    }
+    return iso;
+}
+
 // Replace the whole draft only after the new configuration is available.
 function replaceConfig(replacement) {
-    config = replacement;
+    config = {
+        ...replacement,
+        start: displayDate(replacement.start),
+        end: displayDate(replacement.end),
+        holidays: replacement.holidays.map(displayDate)
+    };
     rotationEdited = config.staff.length > 0;
     configurationChanged();
     element('title').value = config.title;
@@ -229,8 +253,24 @@ function renderSites() {
 // A draft may contain invalid fields. Validate only when saving/generating.
 function validatedConfig() {
     const rotation = engine.parseInteger(element('rotation').value);
-    const candidate = { ...config, rotation };
-    engine.validate(candidate);
+    engine.checkName(config.title, 'Title');
+    const candidate = {
+        ...config,
+        rotation,
+        start: inputDate(config.start, 'Start date'),
+        end: inputDate(config.end, 'End date'),
+        holidays: config.holidays.map(text => inputDate(text, 'Holiday'))
+    };
+    try {
+        engine.validate(candidate);
+    } catch (error) {
+        // Present an out-of-period holiday in the same format as the input.
+        const prefix = 'Holiday outside period: ';
+        if (error.message.startsWith(prefix)) {
+            throw new Error(prefix + displayDate(error.message.slice(prefix.length)));
+        }
+        throw error;
+    }
     return candidate;
 }
 
@@ -262,7 +302,7 @@ function renderReport(result) {
         }
         const day = engine.days[engine.weekday(date)];
         const status = record.holiday ? 'BANK HOLIDAY' : '';
-        const values = [record.date, day, ...record.names, status];
+        const values = [displayDate(record.date), day, ...record.names, status];
         for (const value of values) {
             makeCell(row, value);
         }

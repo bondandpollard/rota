@@ -32,12 +32,12 @@
             <p id="load-status" class="hint" role="status"></p>
             <div class="fields">
                 <label class="wide" for="title">Report title<input id="title" type="text" autocomplete="off"></label>
-                <label for="start">Start date<input id="start" type="text" placeholder="YYYY-MM-DD" autocomplete="off"></label>
-                <label for="end">End date<input id="end" type="text" placeholder="YYYY-MM-DD" autocomplete="off"></label>
+                <label for="start">Start date<input id="start" type="text" placeholder="DD-MM-YYYY" autocomplete="off"></label>
+                <label for="end">End date<input id="end" type="text" placeholder="DD-MM-YYYY" autocomplete="off"></label>
                 <label for="rotation">Weekly left rotation<input id="rotation" type="number" min="0" step="1" aria-describedby="rotation-help"></label>
                 <p id="rotation-help" class="hint wide">Use 1 for a full rotation cycle, or 0 for no rotation. The maximum is the number of staff minus one.</p>
                 <label for="staff">Staff in initial rotation order<textarea id="staff" rows="6" spellcheck="false" aria-describedby="staff-help"></textarea><span id="staff-help" class="hint">One name per line. The order determines the numbered staff positions. Editing the list preserves numeric visit positions.</span></label>
-                <label for="holidays">Holidays<textarea id="holidays" rows="6" spellcheck="false" aria-describedby="holiday-help"></textarea><span id="holiday-help" class="hint">One YYYY-MM-DD date per line. Leave blank if none. All visits on these dates are suppressed.</span></label>
+                <label for="holidays">Holidays<textarea id="holidays" rows="6" spellcheck="false" aria-describedby="holiday-help"></textarea><span id="holiday-help" class="hint">One DD-MM-YYYY date per line. Leave blank if none. All visits on these dates are suppressed.</span></label>
             </div>
             <div class="staff-reference" id="staff-reference" aria-live="polite"></div>
         </section>

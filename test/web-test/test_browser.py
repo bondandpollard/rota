@@ -129,8 +129,8 @@ class BrowserTests(unittest.TestCase):
         self.page.locator('#generate').click()
         expect(self.page.locator('#message')).to_contain_text('Title must not be blank')
         self.page.locator('#title').fill('Test rota')
-        self.page.locator('#start').fill('2027-01-04')
-        self.page.locator('#end').fill('2027-01-04')
+        self.page.locator('#start').fill('04-01-2027')
+        self.page.locator('#end').fill('04-01-2027')
         self.page.locator('#staff').fill('Alice')
         expect(self.page.locator('#rotation')).to_have_value('0')
         self.page.locator('#staff').fill('Alice\nBob')
@@ -152,6 +152,58 @@ class BrowserTests(unittest.TestCase):
         self.page.locator('#staff').fill('Alice')
         self.page.locator('#generate').click()
         expect(self.page.locator('#message')).to_contain_text('Invalid staff position')
+
+    def test_uk_date_interface_and_iso_exports(self):
+        self.page.locator('#sample-config').click()
+        expect(self.page.locator('#start')).to_have_value('04-01-2027')
+        expect(self.page.locator('#end')).to_have_value('15-01-2027')
+        expect(self.page.locator('#holidays')).to_have_value('06-01-2027')
+        self.page.locator('#start').fill('28-02-2028')
+        self.page.locator('#end').fill('01-03-2028')
+        self.page.locator('#holidays').fill('29-02-2028')
+        self.generate()
+        expect(self.page.locator('#report tbody tr td:first-child')).to_have_text(
+            ['28-02-2028', '29-02-2028', '01-03-2028'])
+        expect(self.page.locator('#report tbody tr').nth(1)).to_contain_text('BANK HOLIDAY')
+        self.page.emulate_media(media='print')
+        expect(self.page.locator('#report tbody tr td:first-child').nth(1)).to_have_text('29-02-2028')
+        self.page.emulate_media(media='screen')
+        saved = self.download('#save-config', 'rota.tsv')
+        for record in (b'start\t2028-02-28\n', b'end\t2028-03-01\n', b'holiday\t2028-02-29\n'):
+            self.assertIn(record, saved)
+        exported_csv = self.download('#download-csv', 'rota.csv')
+        rows = list(csv.DictReader(io.StringIO(exported_csv.decode('utf-8'))))
+        self.assertEqual([row['date'] for row in rows], ['2028-02-28', '2028-02-29', '2028-03-01'])
+        self.assertEqual(rows[1]['status'], 'BANK HOLIDAY')
+        exported_text = self.download('#download-text', 'rota.txt')
+        self.assertIn(b'2028-02-29  TUE', exported_text)
+        self.page.locator('#load-config').set_input_files({
+            'name': 'dates.tsv', 'mimeType': 'text/plain', 'buffer': saved})
+        expect(self.page.locator('#load-status')).to_contain_text('Loaded dates.tsv')
+        expect(self.page.locator('#start')).to_have_value('28-02-2028')
+        expect(self.page.locator('#end')).to_have_value('01-03-2028')
+        expect(self.page.locator('#holidays')).to_have_value('29-02-2028')
+        self.generate()
+        self.assertEqual(self.download('#save-config', 'rota.tsv'), saved)
+        self.assertEqual(self.download('#download-csv', 'rota.csv'), exported_csv)
+        self.assertEqual(self.download('#download-text', 'rota.txt'), exported_text)
+        for field, value, message in (
+            ('start', '2028-02-28', 'expected DD-MM-YYYY'),
+            ('start', '31-02-2028', 'invalid date: 31-02-2028'),
+            ('start', '', 'expected DD-MM-YYYY'),
+            ('end', '27-02-2028', 'end must not precede start'),
+            ('holidays', '29-02-2027', 'invalid date: 29-02-2027'),
+            ('holidays', '02-03-2028', 'Holiday outside period: 02-03-2028'),
+        ):
+            original = self.page.locator('#' + field).input_value()
+            self.page.locator('#' + field).fill(value)
+            self.page.locator('#generate').click()
+            expect(self.page.locator('#message')).to_contain_text(message)
+            expect(self.page.locator('#report')).to_be_hidden()
+            self.page.locator('#save-config').click()
+            expect(self.page.locator('#message')).to_contain_text(message)
+            self.page.locator('#' + field).fill(original)
+        self.generate()
 
     def test_mobile_and_print(self):
         self.page.set_viewport_size({'width': 390, 'height': 844})
