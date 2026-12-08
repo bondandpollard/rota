@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ROTA — Staff Rota Generator</title>
+    <link rel="stylesheet" href="rota.css">
+    <script src="rota-engine.js" defer></script>
+    <script src="rota.js" defer></script>
+</head>
+<body>
+    <header class="page-header">
+        <div class="container">
+            <p class="brand">Bond &amp; Pollard</p>
+            <h1>ROTA — Staff Rota Generator</h1>
+            <p>Define a weekly pattern of AM and PM visits, then rotate staff across a date range.</p>
+        </div>
+    </header>
+    <main class="container">
+        <section class="panel" aria-labelledby="configuration-heading">
+            <h2 id="configuration-heading">Configuration</h2>
+            <p>Enter your own requirements, load a saved TSV file or try the sample configuration. All processing takes place in your browser.</p>
+            <div class="actions">
+                <button id="new-config" type="button">New configuration</button>
+                <button id="sample-config" type="button">Load sample</button>
+                <label class="button" for="load-config">Load TSV file</label>
+                <input id="load-config" class="file-input" type="file" accept=".tsv,.txt,text/plain,text/tab-separated-values">
+            </div>
+            <p id="load-status" class="hint" role="status"></p>
+            <div class="fields">
+                <label class="wide" for="title">Report title<input id="title" type="text" autocomplete="off"></label>
+                <label for="start">Start date<input id="start" type="text" placeholder="YYYY-MM-DD" autocomplete="off"></label>
+                <label for="end">End date<input id="end" type="text" placeholder="YYYY-MM-DD" autocomplete="off"></label>
+                <label for="rotation">Weekly left rotation<input id="rotation" type="number" min="0" step="1" aria-describedby="rotation-help"></label>
+                <p id="rotation-help" class="hint wide">Use 1 for a full rotation cycle, or 0 for no rotation. The maximum is the number of staff minus one.</p>
+                <label for="staff">Staff in initial rotation order<textarea id="staff" rows="6" spellcheck="false" aria-describedby="staff-help"></textarea><span id="staff-help" class="hint">One name per line. The order determines the numbered staff positions. Editing the list preserves numeric visit positions.</span></label>
+                <label for="holidays">Holidays<textarea id="holidays" rows="6" spellcheck="false" aria-describedby="holiday-help"></textarea><span id="holiday-help" class="hint">One YYYY-MM-DD date per line. Leave blank if none. All visits on these dates are suppressed.</span></label>
+            </div>
+            <div class="staff-reference" id="staff-reference" aria-live="polite"></div>
+        </section>
+        <section class="panel" aria-labelledby="sites-heading">
+            <h2 id="sites-heading">Sites and weekly visits</h2>
+            <p>Choose a staff position for each AM and PM session, or None. A position must not be used at two sites in the same session.</p>
+            <div id="sites"></div>
+            <button id="add-site" type="button">Add site</button>
+        </section>
+        <section class="panel" aria-labelledby="output-heading">
+            <h2 id="output-heading">Generate and export</h2>
+            <div class="actions">
+                <button id="generate" type="button" class="primary">Generate rota</button>
+                <label for="config-filename">Configuration filename<input id="config-filename" value="rota.tsv" type="text"></label>
+                <button id="save-config" type="button">Save TSV</button>
+            </div>
+            <p id="message" role="alert" hidden></p>
+            <p id="report-status" class="hint" role="status">No report generated.</p>
+            <div id="report-tools" hidden>
+                <div class="actions">
+                    <label for="text-filename">Text filename<input id="text-filename" value="rota.txt" type="text"></label>
+                    <button id="download-text" type="button">Download text</button>
+                    <label for="csv-filename">CSV filename<input id="csv-filename" value="rota.csv" type="text"></label>
+                    <button id="download-csv" type="button">Download CSV</button>
+                    <button id="print-report" type="button">Print report</button>
+                </div>
+                <p class="hint">Your browser manages download locations and duplicate filenames. If opening untrusted CSV data in a spreadsheet, import assignment fields as text.</p>
+            </div>
+        </section>
+        <section id="report" class="panel report" aria-label="Generated rota" hidden></section>
+    </main>
+    <footer class="container page-footer">Originally developed by Ian Bond at Manchester Polytechnic in 1987. Modernised in 2026.</footer>
+</body>
+</html>
