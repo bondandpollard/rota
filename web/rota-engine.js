@@ -20,6 +20,7 @@ const RotaEngine = (() => {
         return text.replace(/[A-Z]/g, character => character.toLowerCase());
     }
 
+    // Match the signed 32-bit integer range used by the C++ implementation.
     function parseInteger(text) {
         // C++ from_chars accepts a minus sign but not a plus sign.
         if (!/^-?[0-9]+$/.test(text) || /[\r\n]/.test(text)) {
@@ -29,16 +30,21 @@ const RotaEngine = (() => {
         if (!Number.isInteger(value) || value < -2147483648 || value > 2147483647) {
             throw new Error('Expected an integer: ' + text);
         }
+        // Normalise JavaScript negative zero to ordinary zero.
         return value === 0 ? 0 : value;
     }
 
+    // Century years are leap years only when divisible by 400.
     function leap(year) {
         return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
     }
 
     function monthDays(year, month) {
         const lengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-        return lengths[month - 1] + (month === 2 && leap(year) ? 1 : 0);
+        if (month === 2 && leap(year)) {
+            return 29;
+        }
+        return lengths[month - 1];
     }
 
     function parseDate(text) {
@@ -64,18 +70,23 @@ const RotaEngine = (() => {
     // Days elapsed since Monday 0001-01-01. No local time or time zones.
     function ordinal(date) {
         const completedYears = date.year - 1;
-        let elapsedDays = 365 * completedYears + Math.floor(completedYears / 4) -
-                          Math.floor(completedYears / 100) + Math.floor(completedYears / 400);
+        // Count leap days in the completed years, then add completed months.
+        const leapDays = Math.floor(completedYears / 4) -
+                         Math.floor(completedYears / 100) +
+                         Math.floor(completedYears / 400);
+        let elapsedDays = 365 * completedYears + leapDays;
         for (let month = 1; month < date.month; ++month) {
             elapsedDays += monthDays(date.year, month);
         }
         return elapsedDays + date.day - 1;
     }
 
+    // Monday = 0, Sunday = 6.
     function weekday(date) {
         return ordinal(date) % 7;
     }
 
+    // Return a new date without modifying the supplied date object.
     function nextDate(date) {
         let { year, month, day } = date;
         ++day;
@@ -92,7 +103,11 @@ const RotaEngine = (() => {
 
     // Every day has its own independent pair of AM and PM allocations.
     function newSite(name) {
-        return { name, visits: Array.from({ length: 7 }, () => [0, 0]) };
+        const visits = [];
+        for (let dayIndex = 0; dayIndex < 7; ++dayIndex) {
+            visits.push([0, 0]);
+        }
+        return { name, visits };
     }
 
     function checkName(name, kind) {
@@ -104,6 +119,7 @@ const RotaEngine = (() => {
         }
     }
 
+    // Preserve original spelling; compare only the normalised names.
     function checkUniqueNames(names, kind) {
         const seen = new Set();
         for (const name of names) {
@@ -140,6 +156,8 @@ const RotaEngine = (() => {
             config.rotation >= config.staff.length) {
             throw new Error('Rotation must be between zero and staff count minus one');
         }
+        // Check conflicts separately for each day and session. A staff
+        // position may be used only once in a session, across all sites.
         let hasVisit = false;
         for (let dayIndex = 0; dayIndex < 7; ++dayIndex) {
             for (let sessionIndex = 0; sessionIndex < 2; ++sessionIndex) {
@@ -166,6 +184,7 @@ const RotaEngine = (() => {
         }
     }
 
+    // Euclidean algorithm for the greatest common divisor.
     function gcd(first, second) {
         while (second !== 0) {
             const remainder = first % second;
@@ -175,6 +194,8 @@ const RotaEngine = (() => {
         return first;
     }
 
+    // A nonzero step must be coprime with the staff count for a full cycle.
+    // Zero is intentional: it disables rotation without a warning.
     function rotationWarning(config) {
         if (config.rotation > 0 && gcd(config.staff.length, config.rotation) > 1) {
             return 'Rotation does not visit every staff position in a complete cycle.';
@@ -188,8 +209,17 @@ const RotaEngine = (() => {
         if (lines[0].replace(/^\uFEFF/, '') !== 'ROTA\t1') {
             throw new Error('Invalid configuration header');
         }
-        const config = { title: '', start: '', end: '', holidays: [], staff: [], sites: [], rotation: 1 };
-        const seen = new Set();
+        const config = {
+            title: '',
+            start: '',
+            end: '',
+            holidays: [],
+            staff: [],
+            sites: [],
+            rotation: 1
+        };
+        const requiredFieldsSeen = new Set();
+        // Defer visit resolution until all site records have been read.
         const visits = [];
         const holidays = new Set();
         for (let index = 1; index < lines.length; ++index) {
@@ -217,17 +247,23 @@ const RotaEngine = (() => {
                     if (sessionIndex === -1) {
                         throw new Error('Invalid session: ' + fields[3]);
                     }
-                    visits.push({ siteNumber, dayIndex, sessionIndex, staffPosition, lineNumber: index + 1 });
+                    visits.push({
+                        siteNumber,
+                        dayIndex,
+                        sessionIndex,
+                        staffPosition,
+                        lineNumber: index + 1
+                    });
                 } else {
                     if (fields.length !== 2) {
                         throw new Error('Expected one value for ' + key);
                     }
                     const value = trim(fields[1]);
                     if (['title', 'start', 'end', 'rotation'].includes(key)) {
-                        if (seen.has(key)) {
+                        if (requiredFieldsSeen.has(key)) {
                             throw new Error('Repeated field: ' + key);
                         }
-                        seen.add(key);
+                        requiredFieldsSeen.add(key);
                         if (key === 'rotation') {
                             config.rotation = parseInteger(value);
                         } else {
@@ -251,7 +287,7 @@ const RotaEngine = (() => {
                 throw new Error('Line ' + (index + 1) + ': ' + error.message);
             }
         }
-        if (seen.size !== 4) {
+        if (requiredFieldsSeen.size !== 4) {
             throw new Error('Missing header, title, start, end or rotation');
         }
         config.holidays = Array.from(holidays).sort();
@@ -270,10 +306,16 @@ const RotaEngine = (() => {
         return config;
     }
 
+    // Save the initial staff order, not the rotated order of any report.
     function saveConfig(config) {
         validate(config);
-        const records = ['ROTA\t1', 'title\t' + config.title, 'start\t' + config.start,
-                         'end\t' + config.end, 'rotation\t' + config.rotation];
+        const records = [
+            'ROTA\t1',
+            'title\t' + config.title,
+            'start\t' + config.start,
+            'end\t' + config.end,
+            'rotation\t' + config.rotation
+        ];
         for (const name of config.staff) {
             records.push('staff\t' + name);
         }
@@ -297,42 +339,51 @@ const RotaEngine = (() => {
         return records.join('\n') + '\n';
     }
 
+    // Resolve staff positions into report rows without modifying config.
     function generate(config) {
         validate(config);
         const report = { title: config.title, columns: [], rows: [] };
+
+        // Include only sessions used in the weekly pattern, in site order.
         for (let siteIndex = 0; siteIndex < config.sites.length; ++siteIndex) {
             const site = config.sites[siteIndex];
             for (let sessionIndex = 0; sessionIndex < 2; ++sessionIndex) {
                 if (site.visits.some(day => day[sessionIndex] !== 0)) {
-                    report.columns.push({ site: siteIndex, session: sessionIndex,
-                                          label: site.name + '_' + sessions[sessionIndex] });
+                    report.columns.push({
+                        site: siteIndex,
+                        session: sessionIndex,
+                        label: site.name + '_' + sessions[sessionIndex]
+                    });
                 }
             }
         }
         const holidays = new Set(config.holidays);
-        let offset = 0;
+        let staffOffset = 0;
         for (let date = parseDate(config.start); ; date = nextDate(date)) {
             const dateText = formatDate(date);
             const dayIndex = weekday(date);
             // Rotate on subsequent Mondays, including Monday holidays.
             if (dayIndex === 0 && dateText !== config.start) {
-                offset = (offset + config.rotation) % config.staff.length;
+                staffOffset = (staffOffset + config.rotation) % config.staff.length;
             }
             const holiday = holidays.has(dateText);
             const row = { date: dateText, holiday, names: [] };
             let hasVisit = false;
             for (const column of report.columns) {
-                const position = config.sites[column.site].visits[dayIndex][column.session];
+                const staffPosition = config.sites[column.site].visits[dayIndex][column.session];
                 let name = '';
-                if (position !== 0) {
+                if (staffPosition !== 0) {
                     hasVisit = true;
                     if (!holiday) {
-                        const staffIndex = (offset + position - 1) % config.staff.length;
+                        // Convert the one-based position to a zero-based index,
+                        // then apply the weekly rotation with wraparound.
+                        const staffIndex = (staffOffset + staffPosition - 1) % config.staff.length;
                         name = config.staff[staffIndex];
                     }
                 }
                 row.names.push(name);
             }
+            // Include all weekdays, plus weekends with visits or holidays.
             if (dayIndex < 5 || hasVisit || holiday) {
                 report.rows.push(row);
             }
@@ -344,6 +395,7 @@ const RotaEngine = (() => {
         return report;
     }
 
+    // CSV fields containing delimiters or quotes must be quoted.
     function csvField(text) {
         if (/[,"\r\n]/.test(text)) {
             return '"' + text.replace(/"/g, '""') + '"';
@@ -352,9 +404,13 @@ const RotaEngine = (() => {
     }
 
     function writeCsv(report) {
-        const lines = [['date', ...report.columns.map(column => column.label), 'status'].map(csvField).join(',')];
+        const headings = ['date', ...report.columns.map(column => column.label), 'status'];
+        const lines = [headings.map(csvField).join(',')];
+
         for (const row of report.rows) {
-            lines.push([row.date, ...row.names, row.holiday ? 'BANK HOLIDAY' : ''].map(csvField).join(','));
+            const status = row.holiday ? 'BANK HOLIDAY' : '';
+            const fields = [row.date, ...row.names, status];
+            lines.push(fields.map(csvField).join(','));
         }
         return lines.join('\n') + '\n';
     }
@@ -369,6 +425,7 @@ const RotaEngine = (() => {
     }
 
     function writeText(report) {
+        // Size each column to fit its heading and longest assigned name.
         const widths = report.columns.map(column => width(column.label));
         for (const row of report.rows) {
             for (let index = 0; index < widths.length; ++index) {
@@ -387,6 +444,7 @@ const RotaEngine = (() => {
             heading += pad(report.columns[index].label, widths[index]) + '  ';
         }
         const lines = [report.title, '', heading + 'Status', separator];
+        // Insert a separator whenever the report crosses a Monday boundary.
         let lastWeek = -1;
         for (const row of report.rows) {
             const date = parseDate(row.date);
@@ -404,9 +462,14 @@ const RotaEngine = (() => {
         return lines.join('\n') + '\n';
     }
 
-    return Object.freeze({ days, sessions, trim, toLowerAscii, parseInteger,
-        parseDate, formatDate, ordinal, weekday, nextDate, newSite, checkName,
-        validate, rotationWarning, loadConfig, saveConfig, generate, writeText, writeCsv });
+    // Public interface shared by the browser and Node.js test adapter.
+    return Object.freeze({
+        days, sessions,
+        trim, toLowerAscii, parseInteger,
+        parseDate, formatDate, ordinal, weekday, nextDate,
+        newSite, checkName, validate, rotationWarning,
+        loadConfig, saveConfig, generate, writeText, writeCsv
+    });
 })();
 
 // Node.js regression tests use the same engine as the browser.

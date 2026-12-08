@@ -1,6 +1,6 @@
 # ROTA — Web Technical Specification
 
-**Version:** 0.1 — implementation for acceptance testing  
+**Version:** 1.0 — completed web implementation; deployment pending  
 **Date:** 8 December 2026  
 **Functional requirements:** [FUNCTIONAL_SPECIFICATION.md](../documents/FUNCTIONAL_SPECIFICATION.md)  
 **Reference implementation:** [C++ Technical Specification](../cpp/TECHNICAL_SPECIFICATION.md)
@@ -29,9 +29,27 @@ The engine exposes `RotaEngine` to the browser and exports the same object to No
 | Row | `date` (ISO string), `holiday`, `names`. |
 | Report | `title`, `columns`, `rows`. |
 
-Indices and semantics match C++: Monday = 0, AM = 0, staff positions are one-based, and zero means no visit. Calendar arithmetic uses integers, not the browser's local date or timezone facilities. The staff offset increases on every subsequent Monday, including holidays. Generation does not modify the supplied configuration. The shared rules determine active columns, dates, holiday suppression and warnings.
+Indices and semantics match C++: Monday = 0, AM = 0, staff positions are one-based, and zero means no visit. Calendar arithmetic uses integers, not the browser's local date or timezone facilities. The staff offset is advanced by the configured rotation step, modulo the staff count, on every subsequent Monday, including holidays. The first date uses the initial staff order. Generation does not modify the supplied configuration. The shared rules determine active columns, dates, holiday suppression and warnings.
 
 The engine uses the same validation and file formats as the C++ reference, including ASCII-space trimming, ASCII-only case folding, Gregorian dates (0001–9999), optional BOM and CRLF, and integer positions. `parseInteger` limits parsed values to signed 32-bit integers, matching the tested C++ compiler. The browser file reader rejects malformed UTF-8; valid UTF-8 is the shared format. Output uses LF line endings and no BOM. Text widths are measured in Unicode code points, as in C++; wide or combining characters can cause imperfect monospaced alignment.
+
+### 2.1 Scheduling engine functions
+
+`rota-engine.js` encapsulates its implementation in `RotaEngine`, exposing a frozen public interface. Internal helper functions are not exported.
+
+| Functions | Responsibility |
+|---|---|
+| `trim`, `toLowerAscii`, `parseInteger` | Shared text and integer parsing rules. |
+| `leap`, `monthDays`, `parseDate`, `formatDate`, `ordinal`, `weekday`, `nextDate` | Gregorian calendar arithmetic; ordinal zero represents Monday 0001-01-01. |
+| `newSite` | Create seven independent AM/PM allocation pairs, initially zero. |
+| `checkName`, `checkUniqueNames`, `validate` | Validate names, dates, rotation and positions; detect same-session conflicts across sites. |
+| `gcd`, `rotationWarning` | Detect an incomplete rotation cycle using the greatest common divisor. |
+| `loadConfig`, `saveConfig` | Parse and validate shared TSV records; resolve visits after reading sites; serialise the initial configuration. |
+| `generate` | Select active report columns, advance dates and resolve numbered positions to staff names using the weekly staff offset. |
+| `csvField`, `writeCsv` | Escape CSV fields and generate the dated assignment/status records. |
+| `width`, `pad`, `writeText` | Calculate text column widths, pad fields and insert weekly separators. |
+
+The configuration record format is defined in the [C++ Technical Specification](../cpp/TECHNICAL_SPECIFICATION.md). The engine accepts records in any order after the header, requires the title, start, end and rotation records exactly once, retains encounter order for staff and sites, and deduplicates holiday dates. Site numbers in visit records and staff positions are one-based; the internal site and session indices in report columns are zero-based.
 
 ## 3. Browser interface
 
@@ -44,18 +62,42 @@ The engine uses the same validation and file formats as the C++ reference, inclu
 
 All user-supplied text is inserted using text content or input values rather than HTML injection. No configuration is persisted in cookies or local storage. Refreshing the page discards unsaved changes. Very large reports may exhaust memory or make the browser unresponsive, because both the generated data and HTML table are held in memory. CSV values remain unchanged for compatibility; import untrusted fields as text in spreadsheet software.
 
+### 3.1 Interface state and functions
+
+| State | Responsibility |
+|---|---|
+| `config` | Editable configuration; may be temporarily invalid. |
+| `report` | Current generated report, or `null` after configuration changes. |
+| `revision`, `importRequest` | Counters used to prevent an older asynchronous import from replacing more recent edits or imports. |
+| `rotationEdited` | Preserve an explicitly chosen or imported rotation rather than applying the staff-count default. |
+
+| Functions | Responsibility |
+|---|---|
+| `element`, `emptyConfig`, `sampleConfig` | DOM lookup and initial/fictional sample configuration creation. |
+| `clearMessage`, `showMessage`, `attempt` | Clear and display errors or advisory warnings; handle synchronous action errors. |
+| `invalidateReport`, `configurationChanged`, `replaceConfig` | Manage draft changes, report invalidation and replacement of the configuration. |
+| `readNonblankLines`, `renderStaff` | Read staff/holiday lines and display the numbered staff reference. |
+| `makeButton`, `makeCell`, `moveSite` | Construct interface controls and move sites without losing visits. |
+| `makeVisitSelect`, `makeSiteControls`, `makeVisitTable`, `renderSites` | Construct site maintenance controls and weekly allocation tables. |
+| `validatedConfig` | Read the current rotation field and validate a candidate configuration without altering the draft. |
+| `renderReport`, `download` | Display the report and initiate browser-managed file downloads. |
+
+Event handlers connect the HTML controls to these functions. The file import handler decodes UTF-8, validates the replacement through the engine and checks both counters before replacing the draft. The generate handler invalidates the previous report before validation, renders a successful result, then displays any rotation warning. The HTML element identifiers and CSS classes form the interface contract between the four runtime files. CSS provides responsive layout and a landscape print stylesheet that hides configuration and export controls.
+
 ## 4. Testing
 
 From the repository root, compile the C++ reference if needed:
 
 ```bash
 g++ -std=c++17 -Wall -Wextra -pedantic cpp/rota.cpp -o cpp/rota.exe
-python test/web-test/test_engine.py cpp/rota.exe
+python test/web-test/test_engine.py
 ```
+
+The engine suite defaults to `cpp/rota.exe`. An alternative compiled reference can be supplied as its first argument.
 
 Node.js and Python 3 are development/test dependencies only. The test adapter `test/web-test/run_engine.js` executes the browser's actual engine. The Python suite reuses 15 existing engine-level test methods and adds a record-order/Unicode test. It compares text and CSV bytes against C++, checks independent historical and calendar expectations, verifies equivalent validation outcomes, and checks that JavaScript-saved configurations reload in both implementations. Existing C++ fixtures and original CSV references remain unchanged.
 
-For optional automated browser acceptance testing:
+To install the browser test dependencies (once per test environment) and run the automated browser suite:
 
 ```bash
 python -m pip install playwright
@@ -67,21 +109,36 @@ The test script starts a temporary loopback HTTP server for static assets. It co
 
 ### Verification — 8 December 2026
 
-- Engine: 16/16 test methods passed in 3.419 seconds using Node.js 22.16.0 and a freshly compiled GCC 14.2.0 Linux C++ reference. Both historical cases matched all 55 dates and 176 nonblank assignments per case; text and CSV were byte-identical to the C++ reference across the tested valid configurations.
-- Both JavaScript files passed `node --check`.
-- Browser tests were authored but could not execute beyond page navigation: the available managed Chromium blocked both local-file and loopback HTTP navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`). Browser acceptance is outstanding; do not record a browser pass until the tests or manual checks are completed.
+The developer confirmed the following Windows results. The initial timed runs preceded the final web source readability review; the final regression runs were performed after replacing both JavaScript files, HTML and CSS.
 
-### Manual acceptance checklist
+| Suite | Initial Windows result | Final post-refactoring result |
+|---|---|---|
+| JavaScript engine | 16/16 passed in 10.322 seconds; Node.js v26.14.0 | 16/16 passed |
+| Browser interface | 5/5 passed in 5.890 seconds; Playwright/Chromium | 5/5 passed |
+| Web total | 21/21 passed | 21/21 passed |
 
-- [ ] Open `web/index.html` in a normal desktop browser; load the sample and generate.
-- [ ] Load `test/cpp-test/summer_1987.tsv`; generate 55 dated rows and 176 assignments.
-- [ ] Rename, move, add and delete a site; retain allocations for renamed/moved sites.
-- [ ] Change rotation and verify the incomplete-cycle warning for step 2 with eight staff.
-- [ ] Edit staff, dates, holidays and visits; check validation of invalid values and conflicting assignments.
-- [ ] Save TSV, reload it, then attempt an invalid load; verify complete replacement on success and retention on failure.
-- [ ] Download text and CSV, and check print preview.
-- [ ] Repeat historical spring fixture, including leap day; test mobile layout on a phone and other target browsers.
+Final execution times were not recorded in the developer's confirmation. The C++ reference separately passed all 23 regression tests after its readability refactoring (2.073 seconds), giving 44 successful automated tests across the two modern implementations.
+
+The engine suite checks both historical cases (55 dates and 176 assignments per case), independent calendar expectations, validation, configuration round trips and byte-for-byte text/CSV comparisons against C++ for the tested valid configurations. The browser suite contains five tests: `test_mobile_and_print`, `test_new_configuration_and_validation`, `test_save_reload_and_failed_import`, `test_site_maintenance_and_rotation` and `test_summer_and_spring`.
+
+The original managed Chromium navigation restriction prevented browser testing in the earlier environment; it did not prevent the subsequent successful Windows runs. No outstanding functional defects were identified by the completed tests.
+
+### Acceptance checklist
+
+Manual acceptance preceded the final readability review; the complete manual sequence was not repeated after refactoring. Automated coverage supplements the manual checks.
+
+- [x] Load the fictional sample and generate a report in a desktop browser.
+- [x] Load the summer 1987 configuration; generate 55 dated rows and 176 assignments.
+- [x] Rename, move, add and delete sites; retain allocations for renamed/moved sites.
+- [x] Change rotation; check the incomplete-cycle warning (also covered by automated testing).
+- [x] Edit staff, dates, holidays and visits; check invalid periods and conflicting assignments.
+- [x] Save and reload a configuration; check failed import retention and successful replacement (automated browser coverage).
+- [x] Download text and CSV and check print preview.
+- [x] Test the spring 1988 fixture, including leap day, and mobile-width layout (automated browser coverage).
+- [x] Complete readability review of all four runtime files and rerun both web suites.
+
+The completed tests establish acceptance for the tested Windows browser environment and mobile-width viewport. A separate physical-device or cross-browser compatibility matrix has not been recorded. Deployment-specific verification remains outstanding.
 
 ## 5. Website integration
 
-After acceptance, copy the four runtime files to the Bond & Pollard site's `applications/rota/` directory and link to `applications/rota/index.html` from the proposed Applications page. No test fixtures containing historical staff names are required by the deployed application. Confirm navigation, branding, print and downloads on the actual website; update README and shared specification status after acceptance. No website or repository publication has yet been performed by this package.
+Local acceptance is complete. For website integration, copy the four runtime files to the Bond & Pollard site's `applications/rota/` directory and link to `applications/rota/index.html` from the proposed Applications page. No test fixtures containing historical staff names are required by the deployed application. Confirm navigation, branding, generation, import, downloads, mobile presentation and printing on the actual website. The README and shared functional baseline have been updated for the completed local implementation. Commit the web application, test scripts and documentation before deployment. Review institutional ownership, publication permissions and historical staff privacy before publishing the repository. Website integration and public publication remain outstanding.

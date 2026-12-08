@@ -1,7 +1,7 @@
 # ROTA — Functional Specification
 
 **Author:** Ian Bond / Bond & Pollard  
-**Version:** 1.0 — C++ functional baseline; web implementation pending  
+**Version:** 1.0 — shared C++ and JavaScript functional baseline  
 **Date:** 8 December 2026
 
 ## 1. Purpose and scope
@@ -15,7 +15,7 @@ ROTA is a modernisation of the original 1987 Manchester Polytechnic application.
 
 Both implementations must produce the same logical results for the same configuration. The initial release is a deterministic rota generator, not a workforce management or constraint optimisation system.
 
-The C++ implementation is complete. Manual acceptance testing was performed before the final readability refactoring, and all 23 automated regression tests passed on Windows after refactoring (8 December 2026, 2.073 seconds). This specification is the shared functional baseline for the forthcoming web implementation; web acceptance remains outstanding.
+Both modern implementations are complete for the agreed scope. Manual acceptance testing was performed before the final readability refactoring. On 8 December 2026, all 23 C++ regression tests, 16 JavaScript engine regression tests and five browser regression tests passed on Windows after refactoring (44 tests in total). This specification is their shared functional baseline. Website integration and deployed-site testing remain outstanding.
 
 ## 2. Input and configuration
 
@@ -32,7 +32,7 @@ The C++ implementation is complete. Manual acceptance testing was performed befo
 
 Dates use `YYYY-MM-DD` in stored data. The interface may present dates in a more familiar local format. Staff and site names and report titles must support variable-length text, including spaces and punctuation. There are no inherited limits of 20 staff, 10 sites or eight holidays.
 
-The shared configuration format is tab-separated text (TSV), identified by the header `ROTA` followed by a tab and format version `1`. The format is defined in the [C++ Technical Specification](../cpp/TECHNICAL_SPECIFICATION.md) and must also be supported by the web implementation. Interface layouts are defined in the respective technical specifications. Saving a configuration preserves the initial staff order, not the rotated order at the end of a generated rota.
+The shared configuration format is tab-separated text (TSV), identified by the header `ROTA` followed by a tab and format version `1`. The format is defined in the [C++ Technical Specification](../cpp/TECHNICAL_SPECIFICATION.md) and is shared by both implementations. Interface layouts are defined in the respective technical specifications. Saving a configuration preserves the initial staff order, not the rotated order at the end of a generated rota.
 
 ## 3. Processing rules
 
@@ -62,7 +62,7 @@ Week 2: F G H A B C D E
 Week 3: C D E F G H A B
 ```
 
-**ROT-04 — Fair rotation.** By default, a one-position rotation ensures every staff member occupies each position once in a complete rotation cycle. This distributes the recurring pattern over complete cycles, but does not guarantee equal workloads in short periods or when holidays intervene. For a custom rotation step that does not visit every position, warn the operator before generation. A zero step deliberately disables rotation and does not produce an incomplete-cycle warning.
+**ROT-04 — Fair rotation.** By default, a one-position rotation ensures every staff member occupies each position once in a complete rotation cycle. This distributes the recurring pattern over complete cycles, but does not guarantee equal workloads in short periods or when holidays intervene. For a custom rotation step that does not visit every position, warn the operator when generating the rota, without preventing generation. A zero step deliberately disables rotation and does not produce an incomplete-cycle warning.
 
 **ROT-05 — Repeatability.** Generating a rota repeatedly from the same configuration must give identical results. The application must not change the saved staff order or allocation pattern during generation.
 
@@ -95,13 +95,13 @@ Both historical fixtures use eight staff, a weekly left rotation of five, no wee
 
 ## 5. Output
 
-**OUT-01 — Rota report.** Produce a titled, readable report with dates, weekdays and staff assignments in site order. Each site has an AM and/or PM column if that session is used anywhere in the weekly pattern. Column widths must accommodate headings and staff names without truncation. Omit columns for sessions with no configured visits anywhere in the weekly pattern; unassigned cells in active columns remain blank. The C++ text report estimates display width using UTF-8 code points; alignment of wide or combining characters may vary with the terminal.
+**OUT-01 — Rota report.** Produce a titled, readable report with dates, weekdays and staff assignments in site order. Each site has an AM and/or PM column if that session is used anywhere in the weekly pattern. Column widths must accommodate headings and staff names without truncation. Omit columns for sessions with no configured visits anywhere in the weekly pattern; unassigned cells in active columns remain blank. Both plain-text reports estimate display width using Unicode code points; alignment of wide or combining characters may vary with the text viewer.
 
 Include every Monday–Friday within the period, any weekend day with a configured visit, and any explicitly designated holiday. Display holidays as `BANK HOLIDAY`, without assignments. Group or separate weeks clearly. The first and last dates must be handled correctly even when a period starts or ends midweek. The modern report need not reproduce historical printer control codes or exact typography.
 
 **OUT-02 — CSV export.** Produce a machine-readable CSV file with an ISO date column, one column for each active site/session in the same order as the report (AM before PM), and a holiday/status column. Use `<site>_AM` and `<site>_PM` as assignment column headings. Preserve blank cells and escape commas, quotes and other special characters correctly. Historical CSV files have no status column; compare assignment columns independently of this additional field.
 
-**OUT-03 — Review and export.** Allow the operator to view the generated report and save text and CSV output using chosen filenames. The web implementation must also provide a printable view and downloadable files. No PRIMOS or RUNOFF utilities are required.
+**OUT-03 — Review and export.** Allow the operator to view the generated report and save text and CSV output using chosen filenames. The web implementation must also provide a printable view and downloadable files. In the console application, ROTA controls file destinations and overwrite protection; in the web application, the browser manages download locations and duplicate filenames. No PRIMOS or RUNOFF utilities are required.
 
 ## 6. Implementation constraints
 
@@ -133,15 +133,26 @@ The historical inputs are reconstructed from the surviving reports, not original
 | Text and CSV exports | Correct headings, dates, assignments, blank cells, holiday flags and quoting. |
 | Cross-implementation test | C++ and JavaScript give identical logical results for each valid shared configuration and consistently reject invalid configurations. |
 
-The C++ regression suite, `test/cpp-test/test_rota.py`, passed all 23 tests on Windows on 8 December 2026, including both historical cases. Manual acceptance testing also covered configuration maintenance, site operations, rotation, generation and export before the final refactoring. The test run does not establish web acceptance.
+### 7.1 Acceptance and regression results — 8 December 2026
 
-Both historical cases and the additional acceptance tests must pass before the web application is published. Test browser operation on desktop and mobile, including configuration import/export and report downloads.
+| Suite | Test script | Final Windows result |
+|---|---|---|
+| C++ | [`test_rota.py`](../test/cpp-test/test_rota.py) | 23/23 passed |
+| JavaScript engine | [`test_engine.py`](../test/web-test/test_engine.py) | 16/16 passed |
+| Browser interface | [`test_browser.py`](../test/web-test/test_browser.py) | 5/5 passed |
+| **Total** | | **44/44 passed** |
+
+Both historical cases passed in the modern implementations: 55 dated rows, 176 populated and 154 blank assignment cells per case. The engine regression suite compares complete text and CSV output with the compiled C++ reference for valid test configurations, checks invalid-input rejection and rotation warnings, and tests configuration round trips between implementations. The independent historical and calendar expectations supplement the cross-implementation comparisons.
+
+Manual acceptance testing covered configuration maintenance, site operations, rotation, generation and export. Browser testing also covered mobile-width presentation, print behaviour, configuration import/export, failed imports and report downloads. The developer confirmed all automated tests passed after the final readability refactoring. The full manual acceptance sequence was not repeated after refactoring.
+
+These results apply to local execution and the local browser test server. Before publication, verify the deployed website's operation, including configuration import/export, report downloads, printing and responsive layout.
 
 ## 8. Technical specifications
 
 Implementation details are documented separately:
 
 - [C++ Technical Specification](../cpp/TECHNICAL_SPECIFICATION.md) — C++ structures, functions, console interface, configuration and report file formats.
-- `web/TECHNICAL_SPECIFICATION.md` (planned) — JavaScript structures, functions, browser interface and integration with the Bond & Pollard website.
+- [Web Technical Specification](../web/TECHNICAL_SPECIFICATION.md) — JavaScript structures, functions, browser interface and planned integration with the Bond & Pollard website.
 
 These documents must implement the same functional rules; changes to shared behaviour must be reflected in this specification and the regression tests.

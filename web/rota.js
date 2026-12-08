@@ -1,16 +1,37 @@
-/* ROTA browser interface. All scheduling and file-format logic lives in rota-engine.js. */
+/*
+ * ROTA - Staff Rota Generator: browser interface.
+ * All scheduling, validation and file-format logic lives in rota-engine.js.
+ * This file maintains the editable draft, renders the interface and handles
+ * browser file selection, downloads and printing.
+ */
 'use strict';
 
 const engine = RotaEngine;
-const element = id => document.getElementById(id);
+function element(id) {
+    return document.getElementById(id);
+}
+
+// The editable draft can be invalid. The report always represents the last
+// successful generation, and is discarded whenever the draft changes.
 let config;
 let report = null;
+// Track edits and import requests independently to prevent a slow file read
+// from replacing newer user input or a more recent import.
 let revision = 0;
 let importRequest = 0;
+// Apply the default rotation only until a rotation has been selected.
 let rotationEdited = false;
 
 function emptyConfig() {
-    return { title: '', start: '', end: '', holidays: [], staff: [], sites: [], rotation: 1 };
+    return {
+        title: '',
+        start: '',
+        end: '',
+        holidays: [],
+        staff: [],
+        sites: [],
+        rotation: 1
+    };
 }
 
 // A fictional example avoids publishing historical colleagues' names.
@@ -45,13 +66,15 @@ function invalidateReport() {
     element('report-status').textContent = 'No current report. Generate a rota to review or export.';
 }
 
-function changed() {
+// Every configuration edit invalidates the generated report.
+function configurationChanged() {
     ++revision;
     clearMessage();
     invalidateReport();
 }
 
-function lines(text) {
+// Read one nonblank, trimmed entry per line from a multiline field.
+function readNonblankLines(text) {
     return text.split(/\r?\n/).map(engine.trim).filter(line => line !== '');
 }
 
@@ -59,7 +82,7 @@ function lines(text) {
 function replaceConfig(replacement) {
     config = replacement;
     rotationEdited = config.staff.length > 0;
-    changed();
+    configurationChanged();
     element('title').value = config.title;
     element('start').value = config.start;
     element('end').value = config.end;
@@ -72,8 +95,15 @@ function replaceConfig(replacement) {
 
 function renderStaff() {
     const reference = element('staff-reference');
-    reference.textContent = config.staff.length ? 'Staff positions: ' +
-        config.staff.map((name, index) => (index + 1) + ' — ' + name).join(' | ') : 'No staff entered.';
+    if (config.staff.length === 0) {
+        reference.textContent = 'No staff entered.';
+    } else {
+        const staffPositions = [];
+        for (let index = 0; index < config.staff.length; ++index) {
+            staffPositions.push((index + 1) + ' — ' + config.staff[index]);
+        }
+        reference.textContent = 'Staff positions: ' + staffPositions.join(' | ');
+    }
     element('rotation').max = Math.max(0, config.staff.length - 1);
 }
 
@@ -96,10 +126,11 @@ function makeCell(row, text, heading = false) {
     return cell;
 }
 
-function moveSite(index, destination) {
-    const [site] = config.sites.splice(index, 1);
-    config.sites.splice(destination, 0, site);
-    changed();
+// Move the entire site object, including its weekly allocation matrix.
+function moveSite(siteIndex, destinationIndex) {
+    const [site] = config.sites.splice(siteIndex, 1);
+    config.sites.splice(destinationIndex, 0, site);
+    configurationChanged();
     renderSites();
 }
 
@@ -107,6 +138,7 @@ function makeVisitSelect(site, dayIndex, sessionIndex, siteIndex) {
     const select = document.createElement('select');
     select.setAttribute('aria-label', 'Site ' + (siteIndex + 1) + ' ' +
         engine.days[dayIndex] + ' ' + engine.sessions[sessionIndex]);
+    // Option values are one-based staff positions, not staff names.
     select.append(new Option('None', '0'));
     for (let index = 0; index < config.staff.length; ++index) {
         select.append(new Option((index + 1) + ' — ' + config.staff[index], String(index + 1)));
@@ -119,63 +151,77 @@ function makeVisitSelect(site, dayIndex, sessionIndex, siteIndex) {
     select.value = String(position);
     select.addEventListener('change', () => {
         site.visits[dayIndex][sessionIndex] = Number(select.value);
-        changed();
+        configurationChanged();
     });
     return select;
 }
 
+// Build the name field and the site maintenance buttons.
+function makeSiteControls(site, siteIndex) {
+    const controls = document.createElement('div');
+    controls.className = 'site-controls';
+    const label = document.createElement('label');
+    label.textContent = 'Site ' + (siteIndex + 1) + ' name';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = site.name;
+    input.addEventListener('input', () => {
+        site.name = engine.trim(input.value);
+        configurationChanged();
+    });
+    label.append(input);
+    controls.append(label);
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.append(makeButton('Move up',
+        () => moveSite(siteIndex, siteIndex - 1), siteIndex === 0));
+    actions.append(makeButton('Move down',
+        () => moveSite(siteIndex, siteIndex + 1), siteIndex === config.sites.length - 1));
+    actions.append(makeButton('Delete site', () => {
+        if (window.confirm('Delete ' + (site.name || 'this site') + ' and its visit allocations?')) {
+            config.sites.splice(siteIndex, 1);
+            configurationChanged();
+            renderSites();
+        }
+    }, config.sites.length === 1));
+    controls.append(actions);
+    return controls;
+}
+
+// Build the seven-day AM/PM allocation table for one site.
+function makeVisitTable(site, siteIndex) {
+    const scroll = document.createElement('div');
+    scroll.className = 'table-scroll';
+    const table = document.createElement('table');
+    table.className = 'visit-table';
+    const heading = table.createTHead().insertRow();
+    for (const text of ['Day', 'AM', 'PM']) {
+        makeCell(heading, text, true);
+    }
+    const body = table.createTBody();
+    for (let dayIndex = 0; dayIndex < 7; ++dayIndex) {
+        const row = body.insertRow();
+        const day = makeCell(row, engine.days[dayIndex], true);
+        day.scope = 'row';
+        for (let sessionIndex = 0; sessionIndex < 2; ++sessionIndex) {
+            row.insertCell().append(makeVisitSelect(site, dayIndex, sessionIndex, siteIndex));
+        }
+    }
+    scroll.append(table);
+    return scroll;
+}
+
+// Rebuild the site controls after a change to site order or staff positions.
 function renderSites() {
     const container = element('sites');
     container.replaceChildren();
-    for (let index = 0; index < config.sites.length; ++index) {
-        const site = config.sites[index];
+
+    for (let siteIndex = 0; siteIndex < config.sites.length; ++siteIndex) {
+        const site = config.sites[siteIndex];
         const section = document.createElement('section');
         section.className = 'site';
-        const controls = document.createElement('div');
-        controls.className = 'site-controls';
-        const label = document.createElement('label');
-        label.textContent = 'Site ' + (index + 1) + ' name';
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.value = site.name;
-        input.addEventListener('input', () => {
-            site.name = engine.trim(input.value);
-            changed();
-        });
-        label.append(input);
-        controls.append(label);
-        const actions = document.createElement('div');
-        actions.className = 'actions';
-        actions.append(makeButton('Move up', () => moveSite(index, index - 1), index === 0));
-        actions.append(makeButton('Move down', () => moveSite(index, index + 1), index === config.sites.length - 1));
-        actions.append(makeButton('Delete site', () => {
-            if (window.confirm('Delete ' + (site.name || 'this site') + ' and its visit allocations?')) {
-                config.sites.splice(index, 1);
-                changed();
-                renderSites();
-            }
-        }, config.sites.length === 1));
-        controls.append(actions);
-        section.append(controls);
-        const scroll = document.createElement('div');
-        scroll.className = 'table-scroll';
-        const table = document.createElement('table');
-        table.className = 'visit-table';
-        const heading = table.createTHead().insertRow();
-        for (const text of ['Day', 'AM', 'PM']) {
-            makeCell(heading, text, true);
-        }
-        const body = table.createTBody();
-        for (let dayIndex = 0; dayIndex < 7; ++dayIndex) {
-            const row = body.insertRow();
-            const day = makeCell(row, engine.days[dayIndex], true);
-            day.scope = 'row';
-            for (let sessionIndex = 0; sessionIndex < 2; ++sessionIndex) {
-                row.insertCell().append(makeVisitSelect(site, dayIndex, sessionIndex, index));
-            }
-        }
-        scroll.append(table);
-        section.append(scroll);
+        section.append(makeSiteControls(site, siteIndex));
+        section.append(makeVisitTable(site, siteIndex));
         container.append(section);
     }
 }
@@ -197,7 +243,8 @@ function renderReport(result) {
     scroll.className = 'table-scroll';
     const table = document.createElement('table');
     const header = table.createTHead().insertRow();
-    for (const label of ['Date', 'Day', ...result.columns.map(column => column.label), 'Status']) {
+    const headings = ['Date', 'Day', ...result.columns.map(column => column.label), 'Status'];
+    for (const label of headings) {
         makeCell(header, label, true);
     }
     const body = table.createTBody();
@@ -213,8 +260,10 @@ function renderReport(result) {
         if (record.holiday) {
             row.classList.add('holiday');
         }
-        for (const value of [record.date, engine.days[engine.weekday(date)], ...record.names,
-                             record.holiday ? 'BANK HOLIDAY' : '']) {
+        const day = engine.days[engine.weekday(date)];
+        const status = record.holiday ? 'BANK HOLIDAY' : '';
+        const values = [record.date, day, ...record.names, status];
+        for (const value of values) {
             makeCell(row, value);
         }
     }
@@ -222,7 +271,14 @@ function renderReport(result) {
     container.append(title, scroll);
     container.hidden = false;
     element('report-tools').hidden = false;
-    const assignments = result.rows.reduce((count, row) => count + row.names.filter(Boolean).length, 0);
+    let assignments = 0;
+    for (const row of result.rows) {
+        for (const name of row.names) {
+            if (name) {
+                ++assignments;
+            }
+        }
+    }
     element('report-status').textContent = result.rows.length + ' dated rows; ' + assignments + ' staff assignments.';
 }
 
@@ -232,7 +288,8 @@ function download(filename, content, mimeType) {
     if (!filename || /[\\/:*?"<>|\x00-\x1f\x7f]/.test(filename) || filename === '.' || filename === '..') {
         throw new Error('Enter a valid filename without a directory path.');
     }
-    const url = URL.createObjectURL(new Blob([content], { type: mimeType + ';charset=utf-8' }));
+    const blob = new Blob([content], { type: mimeType + ';charset=utf-8' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.download = filename;
@@ -243,6 +300,7 @@ function download(filename, content, mimeType) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Report validation or output errors without terminating the interface.
 function attempt(action) {
     try {
         clearMessage();
@@ -252,29 +310,32 @@ function attempt(action) {
     }
 }
 
+// Configuration field event handlers.
 for (const field of ['title', 'start', 'end']) {
     element(field).addEventListener('input', () => {
         config[field] = engine.trim(element(field).value);
-        changed();
+        configurationChanged();
     });
 }
 element('rotation').addEventListener('input', () => {
     rotationEdited = true;
-    changed();
+    configurationChanged();
 });
 element('holidays').addEventListener('input', () => {
-    config.holidays = lines(element('holidays').value);
-    changed();
+    config.holidays = readNonblankLines(element('holidays').value);
+    configurationChanged();
 });
 element('staff').addEventListener('input', () => {
-    config.staff = lines(element('staff').value);
+    config.staff = readNonblankLines(element('staff').value);
     if (!rotationEdited) {
         element('rotation').value = config.staff.length === 1 ? '0' : '1';
     }
-    changed();
+    configurationChanged();
     renderStaff();
     renderSites();
 });
+
+// Replace the active configuration only after confirmation or a valid import.
 element('new-config').addEventListener('click', () => {
     if (window.confirm('Replace the current configuration with a new one?')) {
         replaceConfig(emptyConfig());
@@ -296,7 +357,10 @@ element('load-config').addEventListener('change', async event => {
     const request = ++importRequest;
     const startingRevision = revision;
     try {
-        const data = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer());
+        // Preserve a possible BOM for the engine to handle, and reject invalid UTF-8.
+        const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+        const fileBytes = await file.arrayBuffer();
+        const data = decoder.decode(fileBytes);
         const replacement = engine.loadConfig(data);
         // An older asynchronous import must not overwrite a more recent edit.
         if (request !== importRequest || startingRevision !== revision) {
@@ -312,10 +376,12 @@ element('load-config').addEventListener('change', async event => {
 });
 element('add-site').addEventListener('click', () => {
     config.sites.push(engine.newSite(''));
-    changed();
+    configurationChanged();
     renderSites();
     element('sites').lastElementChild.querySelector('input').focus();
 });
+
+// Report generation, export and printing.
 element('generate').addEventListener('click', () => attempt(() => {
     invalidateReport();
     const candidate = validatedConfig();
@@ -327,7 +393,9 @@ element('generate').addEventListener('click', () => attempt(() => {
     }
 }));
 element('save-config').addEventListener('click', () => attempt(() => {
-    download(element('config-filename').value, engine.saveConfig(validatedConfig()), 'text/tab-separated-values');
+    const filename = element('config-filename').value;
+    const content = engine.saveConfig(validatedConfig());
+    download(filename, content, 'text/tab-separated-values');
 }));
 element('download-text').addEventListener('click', () => attempt(() => {
     if (report) {

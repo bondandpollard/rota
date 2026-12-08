@@ -21,14 +21,16 @@ This README documents the historical ROTA V3 application, its restoration and mo
 
 **Modernisation status (8 December 2026):** The standalone C++17 application is implemented. It reproduces both historical rotas, supports editable and reusable configurations, and generates text and CSV reports. Manual acceptance testing is complete for the existing-configuration workflow, with new configuration creation covered by automated tests. Following source code readability improvements, all 23 regression tests passed on Windows in 2.073 seconds.
 
-The next development stage is a JavaScript web application that users can run directly in a browser. The modern implementations share the [Functional Specification](documents/FUNCTIONAL_SPECIFICATION.md); C++ implementation details are documented in the [Technical Specification](cpp/TECHNICAL_SPECIFICATION.md).
+The JavaScript web application is also implemented and tested. It runs directly in a browser, shares the C++ configuration format and reproduces the same historical rotas. Manual browser acceptance testing and all 21 automated web tests passed on Windows, including the final regression run following the source readability review. Website integration and public release remain outstanding.
+
+The modern implementations share the [Functional Specification](documents/FUNCTIONAL_SPECIFICATION.md). Implementation details are documented in the [C++ Technical Specification](cpp/TECHNICAL_SPECIFICATION.md) and [Web Technical Specification](web/TECHNICAL_SPECIFICATION.md).
 
 | Implementation | Status |
 |---|---|
 | Original PRIMOS Pascal and CPL | Recovered; historical archive |
 | Free Pascal | Compiles and runs; preserved working restoration |
 | C++ | Implemented; manual acceptance and 23 automated regression tests passed |
-| JavaScript web application | Planned |
+| JavaScript web application | Implemented; manual acceptance and 21 automated regression tests passed; deployment pending |
 
 The Polytechnic's rota had previously been prepared manually in a text file. The application automated that recurring administrative task using the facilities available in 1987.
 
@@ -188,7 +190,12 @@ The original photographs and PDF listings are retained under `original-PRIMOS/ar
 | [`cpp/TECHNICAL_SPECIFICATION.md`](cpp/TECHNICAL_SPECIFICATION.md) | C++ implementation details |
 | [`documents/FUNCTIONAL_SPECIFICATION.md`](documents/FUNCTIONAL_SPECIFICATION.md) | Shared modern functional requirements |
 | [`test/cpp-test/`](test/cpp-test/) | C++ regression script and historical TSV configurations |
-| `web/` | Planned browser-based JavaScript implementation (not yet tracked) |
+| [`web/index.html`](web/index.html) | Browser application and configuration interface |
+| [`web/rota.css`](web/rota.css) | Responsive screen and print styles |
+| [`web/rota-engine.js`](web/rota-engine.js) | Browser-independent calendar, validation, scheduling and file-format logic |
+| [`web/rota.js`](web/rota.js) | Browser interface, file handling and report rendering |
+| [`web/TECHNICAL_SPECIFICATION.md`](web/TECHNICAL_SPECIFICATION.md) | Web implementation details |
+| [`test/web-test/`](test/web-test/) | JavaScript engine and automated browser regression tests |
 | [`test/summer_1987/`](test/summer_1987/) | Working summer 1987 input and expected report |
 | [`test/spring_1988/`](test/spring_1988/) | Working spring 1988 input and expected report |
 | [`.gitignore`](.gitignore) | Git ignore rules for local/generated files |
@@ -405,6 +412,22 @@ Reports can also be generated without interactive input:
 
 Use new output filenames: unattended generation refuses to overwrite existing files. Exit status 0 indicates success, 1 a processing error and 2 invalid command-line usage.
 
+### 4.8 Running the JavaScript web application
+
+Open [`web/index.html`](web/index.html) in a modern browser, keeping the four runtime files (`index.html`, `rota.css`, `rota-engine.js` and `rota.js`) together. No compilation, installation, registration, database or web server is required for normal local use, subject to browser policy. The same files can be served from a static website directory.
+
+1. Select **Load sample** to try a fictional example, or **Load TSV file** to open an existing configuration. The [summer 1987](test/cpp-test/summer_1987.tsv) and [spring 1988](test/cpp-test/spring_1988.tsv) configurations can be loaded in either modern implementation.
+2. To start from scratch, select **New configuration**. Enter the report title and inclusive start/end dates in `YYYY-MM-DD` format. Enter staff in initial rotation order and holidays, one per line. Leave the holiday list blank if none apply.
+3. Set the weekly left rotation. The normal default is one position (zero for a single staff member). Use zero to disable rotation. A nonzero step that does not visit every position produces an advisory warning.
+4. Select **Add site**, enter its name and choose a numbered staff position or **None** for each AM and PM session. Rename or move sites without losing their allocations. Deleting a site requires confirmation and removes its visits. Staff positions retain their numeric meaning when the staff list is edited.
+5. Select **Generate rota**. Correct any validation errors before generating again. The report displays dated assignments, week boundaries and designated holidays.
+6. Enter a configuration filename and select **Save TSV** to retain the settings for later use in either C++ or the browser. A successful load replaces the current configuration; a failed import retains it.
+7. Enter the desired report filenames and select **Download text** or **Download CSV**. Select **Print report** for the browser's print dialog. Download locations and duplicate filenames are managed by the browser.
+
+Changing the configuration invalidates the previous report; regenerate before exporting. Save the configuration before refreshing or closing the page, because unsaved settings are not persisted. Configuration and report processing take place locally in the browser. The application does not send staff or site data to a server.
+
+The web application uses the same UTF-8 TSV configuration format and scheduling rules as C++. See the [Web Technical Specification](web/TECHNICAL_SPECIFICATION.md) for technical details. Python, Node.js and Playwright are development/test dependencies only; users do not need them.
+
 ## 5. Testing and verification
 
 ### 5.1 Original regression datasets
@@ -463,7 +486,7 @@ Acceptance criteria:
 - Explain any intentional formatting differences, such as removal of printer escape sequences.
 - Run additional boundary tests before claiming the port is complete.
 
-The historical tests have now been repeated for C++ (section 5.5). Repeat them for JavaScript when implemented. Compare logical assignments across implementations and use additional independent expected results; agreement alone is not proof of correctness if they share a defect.
+The historical tests have now been repeated for C++ (section 5.5) and JavaScript (section 5.6). The modern regression suites compare logical assignments across implementations and use independent historical and calendar expectations; agreement alone is not proof of correctness if they share a defect.
 
 ### 5.3 Current Free Pascal regression status (7 December 2026)
 
@@ -476,11 +499,11 @@ The historical tests have now been repeated for C++ (section 5.5). Repeat them f
 | Summer 1987 report presentation | Heading/separator alignment and exact title still require verification |
 | Spring 1988 and additional boundary cases | Pending execution |
 
-The available summer trial output was rechecked against the recovered summer CSV, excluding the additional AYT PM column: all 176 nonblank assignments and all reference blank cells match. The 22 additional assignments are outside the historical configuration. This is not a full acceptance pass. The Pascal restoration is now frozen by design; any further verification can be performed without changing its source. Correct the identified defects and improve presentation in the new C++ and web applications.
+The available summer trial output was rechecked against the recovered summer CSV, excluding the additional AYT PM column: all 176 nonblank assignments and all reference blank cells match. The 22 additional assignments are outside the historical configuration. This is not a full acceptance pass. The Pascal restoration is now frozen by design; any further verification can be performed without changing its source. The modern C++ and web applications implement independent AM/PM assignments and improved report formatting; their acceptance results are recorded separately in sections 5.5 and 5.6.
 
 ### 5.4 Additional test cases
 
-These are the original proposed test cases, not completed Pascal tests or original 1987 results. The modern C++ implementation has different requirements where legacy limits were removed; its completed tests are recorded in section 5.5.
+These are the original proposed test cases, not completed Pascal tests or original 1987 results. The modern C++ and JavaScript implementations have different requirements where legacy limits were removed; their completed tests are recorded in sections 5.5 and 5.6.
 
 | Case | Intended result / investigation |
 |---|---|
@@ -534,7 +557,60 @@ Manual acceptance testing on Windows preceded the final readability refactoring.
 | Display configuration and generate/review | Passed |
 | Export text and CSV | Passed |
 
-New configuration creation is covered by the automated interactive test. The final refactored source passed the full regression suite; the entire manual sequence was not repeated after refactoring. No outstanding functional defects were identified by these tests. The JavaScript implementation and cross-implementation testing remain outstanding.
+New configuration creation is covered by the automated interactive test. The final refactored source passed the full regression suite; the entire manual sequence was not repeated after refactoring. No outstanding functional defects were identified by these tests. The JavaScript implementation and cross-implementation testing are now complete for the agreed scope (section 5.6).
+
+### 5.6 JavaScript engine and browser regression and acceptance testing (8 December 2026)
+
+The browser-independent engine is tested using Node.js and Python 3, with the compiled C++ application as the reference. The browser interface is tested using Python Playwright and Chromium. These are test tools, not application runtime dependencies.
+
+From the repository root in Git Bash on Windows, compile the C++ reference if required (section 4.7). Install Node.js and ensure `node` is on PATH. Install the browser test dependencies once:
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+```
+
+Run both web regression suites:
+
+```bash
+python test/web-test/test_engine.py
+python test/web-test/test_browser.py
+```
+
+The engine suite defaults to `cpp/rota.exe`; an alternative compiled reference executable may be supplied as a command-line argument. The browser suite starts its own temporary local HTTP server and launches Chromium automatically.
+
+| Automated suite | Windows baseline | Final result after readability review |
+|---|---|---|
+| JavaScript engine | 16/16 passed in 10.322 seconds (Node.js v26.14.0) | 16/16 passed |
+| Browser interface | 5/5 passed in 5.890 seconds | 5/5 passed |
+| Total web tests | 21/21 passed | 21/21 passed |
+
+The execution times above relate to the recorded pre-refactoring Windows runs. The developer confirmed that both suites passed again after the final JavaScript, HTML and CSS readability review; timings for that final run were not recorded here.
+
+The engine tests reuse 15 engine-level C++ test cases and add a record-order/Unicode case. They compare text and CSV output byte-for-byte with the compiled C++ reference for valid test configurations, check independent historical and Gregorian calendar expectations, compare rotation warnings and invalid-input outcomes, and verify that JavaScript-saved configurations reload correctly in both implementations.
+
+The five automated browser tests cover:
+
+- Mobile-width presentation and print behaviour.
+- New configuration and validation.
+- Save/reload and failed configuration import.
+- Site maintenance and rotation.
+- Historical summer 1987 and spring 1988 imports, report rendering and downloads.
+
+Both historical rotas match the original dates and all six assignment columns, including 176 populated and 154 blank cells per case (352 populated assignments in total). The historical reference files and C++ fixtures remain unchanged.
+
+Manual browser acceptance testing preceded the final readability review. The developer confirmed successful sample generation, historical imports and exports, site rename/move/add/delete, visit maintenance, rotation, configuration save/reload, holiday and staff maintenance, period extension, conflicting-assignment and invalid-period validation, print preview and mobile presentation. The final automated regression suites passed after refactoring; the complete manual sequence was not repeated at that stage.
+
+Combined with section 5.5, the final confirmed automated regression results are:
+
+| Suite | Passed |
+|---|---:|
+| C++ | 23/23 |
+| JavaScript engine | 16/16 |
+| Browser interface | 5/5 |
+| **Total** | **44/44** |
+
+No outstanding functional defects were identified by these tests. Testing of the deployed website remains outstanding; the results above relate to local execution and the automated local browser test server.
 
 ## 6. Known limitations and restoration approach
 
@@ -588,17 +664,19 @@ The historical tests, additional automated regression tests and manual acceptanc
 
 The modern application remains a deterministic rota generator, not a general-purpose scheduling or optimisation engine. Staff availability, individual leave, manual overrides and workload analysis are not implemented. Name comparison is ASCII case-insensitive; text alignment for wide or combining Unicode characters is approximate. Very large configurations or date ranges may exhaust available memory.
 
-C++ development is complete for the agreed scope. The implementation is to be preserved as the reference for the JavaScript version.
+C++ development is complete for the agreed scope and has been committed. The implementation serves as the reference for the tested JavaScript version.
 
-### 6.4 JavaScript web application — planned
+### 6.4 JavaScript web application — implemented
 
-A browser-based implementation is planned for `web/`, following completion of C++ development and testing. Users will be able to generate rotas directly from the Bond & Pollard website without installing or compiling software.
+The browser-based implementation in [`web/`](web/) retains the agreed modern functional requirements and shared TSV configuration format. It uses static HTML, CSS and JavaScript, without frameworks, external runtime libraries, a database or server-side processing of configuration data.
 
-The initial design will use HTML, CSS and JavaScript, with a responsive interface compatible with desktop and mobile browsers. Staff and site details, visiting requirements and term dates will be entered or loaded in the browser. Users should be able to save and reload configurations and export or print the resulting rota. The scheduling engine should operate locally in the browser without a database or server-side submission of staff data.
+The application separates the scheduling engine (`rota-engine.js`) from the browser interface (`rota.js`), markup (`index.html`) and styles (`rota.css`). The interface supports configuration editing, site maintenance, file import/export, report review and printing, with responsive desktop and mobile layouts. The same scheduling engine runs in the browser and in the Node.js regression test adapter.
 
-The browser application will use the same TSV configuration format and logical scheduling and reporting requirements as C++. The interface design and browser-specific implementation remain outstanding. The historical fixtures and modern regression cases will be shared with the C++ implementation. No web application has been deployed yet.
+Both historical datasets and the additional regression cases have been tested against the C++ reference. The local browser acceptance tests and final regression results are documented in section 5.6. The [Web Technical Specification](web/TECHNICAL_SPECIFICATION.md) describes the implementation, data model and browser behaviour.
 
-Follow incremental development: preserve, compile, verify, implement and test the C++ version, then develop and test the web version. Do not combine historical recovery with unreviewed algorithm changes.
+The web implementation shares the scheduling and text-formatting restrictions described in section 6.3. Large reports can also make the browser unresponsive because report rows and the rendered table are held in memory. Browser download locations, duplicate filenames, print scaling and paper size are controlled by the browser. When opening untrusted CSV data in spreadsheet software, import assignment fields as text. Save configurations before refreshing or closing the browser.
+
+Development and local acceptance testing are complete for the agreed scope. Integration into the Bond & Pollard website, verification of the deployed application and publication of approved repository material remain outstanding.
 
 ## 7. Historical evidence and project status
 
@@ -616,7 +694,7 @@ The systems documentation banner records a last modification of 3 June 1987 at 1
 
 ### 7.2 Repository layout
 
-Repository layout as documented on 8 December 2026 (historical listing from 7 December, updated to include the known C++ source, specifications and test files):
+Repository layout as documented on 8 December 2026 (historical listing from 7 December, updated to include known C++ and web source, specifications and test files; not a fresh `git ls-files` listing):
 
 ```text
 rota/
@@ -661,6 +739,12 @@ rota/
 │   └── TECHNICAL_SPECIFICATION.md
 ├── documents/
 │   └── FUNCTIONAL_SPECIFICATION.md
+├── web/
+│   ├── index.html
+│   ├── rota.css
+│   ├── rota-engine.js
+│   ├── rota.js
+│   └── TECHNICAL_SPECIFICATION.md
 └── test/
     ├── cpp-test/
     │   ├── test_rota.py
@@ -669,14 +753,18 @@ rota/
     ├── spring_1988/
     │   ├── spring_1988_expected.txt
     │   └── spring_1988_input.txt
-    └── summer_1987/
-        ├── summer_1987_expected.txt
-        └── summer_1987_input.txt
+    ├── summer_1987/
+    │   ├── summer_1987_expected.txt
+    │   └── summer_1987_input.txt
+    └── web-test/
+        ├── run_engine.js
+        ├── test_engine.py
+        └── test_browser.py
 ```
 
-The repository is organised by application rather than programming language. The `original-PRIMOS/` directory is the historical baseline; `pascal/` contains the working restoration; `cpp/` contains the modern console application; `documents/` contains the shared functional specification; `test/` contains historical fixtures and modern regression tests. The `.DATA` and `.txt` documentation copies are retained under their existing names.
+The repository is organised by application rather than programming language. The `original-PRIMOS/` directory is the historical baseline; `pascal/` contains the working restoration; `cpp/` contains the modern console application; `web/` contains the browser application; `documents/` contains the shared functional specification; `test/` contains historical fixtures and modern regression tests. The `.DATA` and `.txt` documentation copies are retained under their existing names.
 
-The `web/` directory is planned for the next stage. Locally generated reports, compiler output and IDE files are omitted from the layout. Empty directories are not tracked by Git.
+Locally generated reports, compiler output, test caches and IDE files are omitted from the layout. Empty directories are not tracked by Git.
 
 ### 7.3 Restoration and development checklist
 
@@ -704,17 +792,22 @@ The `web/` directory is planned for the next stage. Locally generated reports, c
 - [x] Complete manual acceptance testing of the existing-configuration workflow.
 - [x] Complete C++ readability refactoring and rerun all 23 regression tests on Windows.
 - [x] Update the README for the completed C++ implementation.
-- [ ] Update the shared Functional Specification and C++ Technical Specification for the completed implementation.
-- [ ] Commit and freeze the completed C++ implementation.
-- [ ] Implement the JavaScript web application.
-- [ ] Test the web application on desktop and mobile browsers.
-- [ ] Update the README with the completed web implementation and operating instructions.
+- [x] Update the shared Functional Specification and C++ Technical Specification for the completed C++ implementation.
+- [x] Commit and freeze the completed C++ implementation.
+- [x] Implement the JavaScript web application.
+- [x] Complete manual browser acceptance testing, including desktop/mobile presentation and printing.
+- [x] Pass all 16 JavaScript engine tests and five automated browser tests on Windows.
+- [x] Review JavaScript, HTML and CSS for readability and rerun all 21 web regression tests successfully.
+- [x] Update the README with the completed web implementation and operating instructions.
+- [ ] Finalise the shared Functional Specification and Web Technical Specification.
+- [ ] Commit and freeze the completed web implementation.
 
 **Publication**
 
 - [ ] Review institutional ownership, publication permissions and staff privacy.
 - [ ] Create the GitHub repository and publish approved material.
 - [ ] Integrate the web application and downloads into the Bond & Pollard website.
+- [ ] Verify the deployed website application and downloads.
 - [ ] Publish the technical blog article and LinkedIn post.
 
 Keep the archive intact and private until publication rights have been reviewed. The summer report includes original colleagues' names; use an anonymised copy for public regression fixtures if appropriate. No licence is asserted over historical employer-developed code by this README.
