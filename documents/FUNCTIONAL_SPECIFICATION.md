@@ -1,19 +1,21 @@
-# ROTA V4 — Functional Specification
+# ROTA — Functional Specification
 
 **Author:** Ian Bond / Bond & Pollard  
-**Version:** 0.1 — proposed for review  
-**Date:** 7 December 2026
+**Version:** 1.0 — C++ functional baseline; web implementation pending  
+**Date:** 8 December 2026
 
 ## 1. Purpose and scope
 
 ROTA generates staff rotas for organisations providing services at one or more sites. The application allocates named staff to recurring morning (AM) and afternoon (PM) sessions over a specified period, rotating duties between weeks and excluding designated holidays.
 
-ROTA V4 is a modernisation of the original 1987 Manchester Polytechnic application. The original PRIMOS source and restored Free Pascal version remain unchanged. This specification applies to both new implementations:
+ROTA is a modernisation of the original 1987 Manchester Polytechnic application. The original PRIMOS source and restored Free Pascal version remain unchanged. This specification applies to both new implementations:
 
 - A standalone C++ console application.
 - A JavaScript web application, running in a browser without installation or registration.
 
 Both implementations must produce the same logical results for the same configuration. The initial release is a deterministic rota generator, not a workforce management or constraint optimisation system.
+
+The C++ implementation is complete. Manual acceptance testing was performed before the final readability refactoring, and all 23 automated regression tests passed on Windows after refactoring (8 December 2026, 2.073 seconds). This specification is the shared functional baseline for the forthcoming web implementation; web acceptance remains outstanding.
 
 ## 2. Input and configuration
 
@@ -22,15 +24,15 @@ Both implementations must produce the same logical results for the same configur
 | CFG-01 | Period | Report title, inclusive start date and end date. |
 | CFG-02 | Holidays | Zero or more dates on which no staff are allocated. The operator supplies the dates. |
 | CFG-03 | Staff | One or more named staff members, in their initial rotation order. |
-| CFG-04 | Sites | One or more named sites, in the desired report column order. |
+| CFG-04 | Sites | One or more named sites, in the desired report column order. Rename and reorder existing sites without losing visits; add sites with no visits; require confirmation before deleting sites and their visits. |
 | CFG-05 | Weekly requirements | For each site, weekday and session, specify either no visit or a visit assigned to a staff position. AM and PM are independent. |
 | CFG-06 | Rotation | Specify the number of positions by which the staff list rotates to the left each week. Default: one position, or zero for a single member of staff. |
 | CFG-07 | Maintenance | Enter a new configuration or amend any part of an existing configuration without re-entering unchanged parameters. |
-| CFG-08 | Persistence | Save and reload all parameters in a human-readable text configuration file. Both implementations must support the same format. |
+| CFG-08 | Persistence | Save and reload all parameters in a human-readable text configuration file. Both implementations must support the same format. A successful reload replaces the entire configuration and invalidates any previous generated report; regenerate from the loaded settings. |
 
 Dates use `YYYY-MM-DD` in stored data. The interface may present dates in a more familiar local format. Staff and site names and report titles must support variable-length text, including spaces and punctuation. There are no inherited limits of 20 staff, 10 sites or eight holidays.
 
-The precise configuration file syntax and interface layout will be defined in the technical specifications. Saving a configuration preserves the initial staff order, not the rotated order at the end of a generated rota.
+The shared configuration format is tab-separated text (TSV), identified by the header `ROTA` followed by a tab and format version `1`. The format is defined in the [C++ Technical Specification](../cpp/TECHNICAL_SPECIFICATION.md) and must also be supported by the web implementation. Interface layouts are defined in the respective technical specifications. Saving a configuration preserves the initial staff order, not the rotated order at the end of a generated rota.
 
 ## 3. Processing rules
 
@@ -60,7 +62,7 @@ Week 2: F G H A B C D E
 Week 3: C D E F G H A B
 ```
 
-**ROT-04 — Fair rotation.** By default, a one-position rotation ensures every staff member occupies each position once in a complete rotation cycle. This distributes the recurring pattern over complete cycles, but does not guarantee equal workloads in short periods or when holidays intervene. For a custom rotation step that does not visit every position, warn the operator before generation. A zero step disables rotation.
+**ROT-04 — Fair rotation.** By default, a one-position rotation ensures every staff member occupies each position once in a complete rotation cycle. This distributes the recurring pattern over complete cycles, but does not guarantee equal workloads in short periods or when holidays intervene. For a custom rotation step that does not visit every position, warn the operator before generation. A zero step deliberately disables rotation and does not produce an incomplete-cycle warning.
 
 **ROT-05 — Repeatability.** Generating a rota repeatedly from the same configuration must give identical results. The application must not change the saved staff order or allocation pattern during generation.
 
@@ -84,16 +86,16 @@ Both historical fixtures use eight staff, a weekly left rotation of five, no wee
 | ID | Requirement |
 |---|---|
 | VAL-01 | Reject invalid dates, including impossible leap dates, and an end date earlier than the start date. Reject holiday dates outside the period. |
-| VAL-02 | Reject missing or blank titles, staff names and site names; reject duplicate staff or site names within their respective lists (case-insensitive after trimming surrounding whitespace). |
+| VAL-02 | Reject missing or blank titles, staff names and site names; reject duplicate staff or site names within their respective lists (after trimming surrounding ASCII spaces and comparing ASCII letters case-insensitively; non-ASCII characters are preserved without case folding). Reject ASCII control characters (including DEL) in titles and names. |
 | VAL-03 | Reject invalid staff positions, duplicate site/day/session entries, unrecognised session or weekday values and configurations that assign a position to multiple sites in the same session. |
-| VAL-04 | Reject non-integer rotation steps or steps outside zero to the number of staff minus one. Report any incomplete rotation cycle as a warning, not a fatal error. |
+| VAL-04 | Reject non-integer rotation steps or steps outside zero to the number of staff minus one. For a nonzero step, report an incomplete rotation cycle as a warning, not a fatal error. Do not warn for a deliberately selected zero step. |
 | VAL-05 | Reject an empty allocation pattern and any configuration with no staff or sites. Treat repeated holiday dates as one date. |
 | VAL-06 | Validate loaded configurations using the same rules as interactive entry. Missing, unreadable or malformed files must produce a meaningful error. A failed load must not replace the previous valid configuration. |
 | VAL-07 | Explain validation errors and allow correction. Do not generate a partial rota from invalid input, silently truncate names or silently overwrite saved files. Report file/output errors clearly. |
 
 ## 5. Output
 
-**OUT-01 — Rota report.** Produce a titled, readable report with dates, weekdays and staff assignments in site order. Each site has an AM and/or PM column if that session is used anywhere in the weekly pattern. Column widths must accommodate headings and staff names without truncation. Unused sessions and unassigned cells remain blank.
+**OUT-01 — Rota report.** Produce a titled, readable report with dates, weekdays and staff assignments in site order. Each site has an AM and/or PM column if that session is used anywhere in the weekly pattern. Column widths must accommodate headings and staff names without truncation. Omit columns for sessions with no configured visits anywhere in the weekly pattern; unassigned cells in active columns remain blank. The C++ text report estimates display width using UTF-8 code points; alignment of wide or combining characters may vary with the terminal.
 
 Include every Monday–Friday within the period, any weekend day with a configured visit, and any explicitly designated holiday. Display holidays as `BANK HOLIDAY`, without assignments. Group or separate weeks clearly. The first and last dates must be handled correctly even when a period starts or ends midweek. The modern report need not reproduce historical printer control codes or exact typography.
 
@@ -111,7 +113,7 @@ Include every Monday–Friday within the period, any weekend day with a configur
 
 ## 7. Acceptance tests
 
-The historical inputs are reconstructed from the surviving reports, not original saved configuration files. Create equivalent V4 configuration fixtures under `test/` while keeping the existing input and expected files unchanged.
+The historical inputs are reconstructed from the surviving reports, not original saved configuration files. Equivalent TSV configuration fixtures are provided under `test/cpp-test/`; keep the existing historical input and expected files unchanged.
 
 | Test | Expected result |
 |---|---|
@@ -131,13 +133,15 @@ The historical inputs are reconstructed from the surviving reports, not original
 | Text and CSV exports | Correct headings, dates, assignments, blank cells, holiday flags and quoting. |
 | Cross-implementation test | C++ and JavaScript give identical logical results for each valid shared configuration and consistently reject invalid configurations. |
 
+The C++ regression suite, `test/cpp-test/test_rota.py`, passed all 23 tests on Windows on 8 December 2026, including both historical cases. Manual acceptance testing also covered configuration maintenance, site operations, rotation, generation and export before the final refactoring. The test run does not establish web acceptance.
+
 Both historical cases and the additional acceptance tests must pass before the web application is published. Test browser operation on desktop and mobile, including configuration import/export and report downloads.
 
 ## 8. Technical specifications
 
-Implementation details will be documented separately:
+Implementation details are documented separately:
 
-- `cpp/TECHNICAL_SPECIFICATION.md` — C++ structures, functions, console interface, configuration and report file formats.
-- `web/TECHNICAL_SPECIFICATION.md` — JavaScript structures, functions, browser interface and integration with the Bond & Pollard website.
+- [C++ Technical Specification](../cpp/TECHNICAL_SPECIFICATION.md) — C++ structures, functions, console interface, configuration and report file formats.
+- `web/TECHNICAL_SPECIFICATION.md` (planned) — JavaScript structures, functions, browser interface and integration with the Bond & Pollard website.
 
 These documents must implement the same functional rules; changes to shared behaviour must be reflected in this specification and the regression tests.

@@ -1,4 +1,4 @@
-# ROTA V3 — Advisory Staff Rota
+# ROTA — Staff Rota Generator
 
 **Original developer:** Ian Bond  
 **Developed:** June 1987, Computer Services Department, Manchester Polytechnic (now Manchester Metropolitan University)  
@@ -15,17 +15,19 @@ The application generates a staff rota from interactive input, calculates dates 
 
 The original electronic files were reconstructed in December 2026 from photographs of the surviving printouts, with the assistance of AI. Two historical reports, from summer 1987 and spring 1988, have also been recovered. The original systems documentation is dated 1 June 1987; the Pascal listing records a last modification date of 3 June 1987 and a print date of 5 June 1987.
 
-This README is a new functional specification, technical specification and user guide based on the recovered source and the original [systems documentation](original-PRIMOS/documentation/SYSDOC.txt) and [user documentation](original-PRIMOS/documentation/USERDOC.DATA). It is not an original 1987 document. Where the implementation differs from the stated requirements, the differences are identified rather than silently corrected.
+This README documents the historical ROTA V3 application, its restoration and modernisation. The historical functional specification, technical specification and user guide are based on the recovered source and the original [systems documentation](original-PRIMOS/documentation/SYSDOC.txt) and [user documentation](original-PRIMOS/documentation/USERDOC.DATA). It is not an original 1987 document. Where the implementation differs from the stated requirements, the differences are identified rather than silently corrected.
 
 **Restoration status (7 December 2026):** The original Pascal source, CPL scripts, documentation and two historical reports have been recovered. The [Free Pascal implementation](pascal/rota.pas) compiles and runs on Windows, nearly forty years after the original application was developed. Both Pascal versions are now preserved unchanged. The summer 1987 trial reproduces all 55 dated rows and 176 historical staff assignments, with an additional AYT PM column caused by the entered configuration; full historical acceptance and boundary testing remain outstanding.
 
-The next stage is to develop a modern standalone C++ application, followed by a JavaScript web application that users can run directly in a browser.
+**Modernisation status (8 December 2026):** The standalone C++17 application is implemented. It reproduces both historical rotas, supports editable and reusable configurations, and generates text and CSV reports. Manual acceptance testing is complete for the existing-configuration workflow, with new configuration creation covered by automated tests. Following source code readability improvements, all 23 regression tests passed on Windows in 2.073 seconds.
+
+The next development stage is a JavaScript web application that users can run directly in a browser. The modern implementations share the [Functional Specification](documents/FUNCTIONAL_SPECIFICATION.md); C++ implementation details are documented in the [Technical Specification](cpp/TECHNICAL_SPECIFICATION.md).
 
 | Implementation | Status |
 |---|---|
 | Original PRIMOS Pascal and CPL | Recovered; historical archive |
 | Free Pascal | Compiles and runs; preserved working restoration |
-| C++ | Planned |
+| C++ | Implemented; manual acceptance and 23 automated regression tests passed |
 | JavaScript web application | Planned |
 
 The Polytechnic's rota had previously been prepared manually in a text file. The application automated that recurring administrative task using the facilities available in 1987.
@@ -182,7 +184,10 @@ The original photographs and PDF listings are retained under `original-PRIMOS/ar
 |---|---|
 | [`pascal/rota.pas`](pascal/rota.pas) | Free Pascal implementation, adapted from the recovered source |
 | `ADVISORY.DATA` | Generated in the working directory; not tracked in Git |
-| `cpp/` | Planned standalone C++ implementation (not yet tracked) |
+| [`cpp/rota.cpp`](cpp/rota.cpp) | Standalone C++17 rota generator |
+| [`cpp/TECHNICAL_SPECIFICATION.md`](cpp/TECHNICAL_SPECIFICATION.md) | C++ implementation details |
+| [`documents/FUNCTIONAL_SPECIFICATION.md`](documents/FUNCTIONAL_SPECIFICATION.md) | Shared modern functional requirements |
+| [`test/cpp-test/`](test/cpp-test/) | C++ regression script and historical TSV configurations |
 | `web/` | Planned browser-based JavaScript implementation (not yet tracked) |
 | [`test/summer_1987/`](test/summer_1987/) | Working summer 1987 input and expected report |
 | [`test/spring_1988/`](test/spring_1988/) | Working spring 1988 input and expected report |
@@ -355,6 +360,51 @@ Compilation and interactive execution have been confirmed by the developer in th
 
 The recovered reports can be read without installing a compiler. See the text and CSV fixtures in section 5. These are the historical reference data, not the current application output.
 
+### 4.7 Running the C++ application
+
+The C++ implementation requires a C++17 compiler to build from source. It uses only the standard library; Python 3 is required for the regression tests, not for running ROTA.
+
+From the repository root, using GCC in Git Bash on Windows:
+
+```bash
+g++ -std=c++17 -Wall -Wextra -pedantic cpp/rota.cpp -o cpp/rota.exe
+./cpp/rota.exe
+```
+
+The interactive menu provides:
+
+| Option | Operation |
+|---|---|
+| 1 | New configuration |
+| 2 | Load configuration |
+| 3 | Edit period |
+| 4 | Edit holidays |
+| 5 | Edit staff |
+| 6 | Edit sites (rename, add, delete or move) |
+| 7 | Edit rotation |
+| 8 | Edit visit |
+| 9 | Display configuration |
+| 10 | Save configuration |
+| 11 | Generate and review |
+| 12 | Export text and CSV |
+| Q | Quit |
+
+To reproduce the summer 1987 rota, select option 2 and enter `test/cpp-test/summer_1987.tsv`. Select option 11 to review it, or option 12 to export it to text and CSV files. The [spring 1988 configuration](test/cpp-test/spring_1988.tsv) can be loaded in the same way.
+
+To create a new rota, select option 1 and enter the title, inclusive start/end dates (`YYYY-MM-DD`), holidays, ordered staff and sites, weekly rotation and AM/PM staff positions. Use zero for no visit. Staff positions are numbered from one; the rotation is the number of positions by which the staff list is rotated left each Monday after the initial date. A rotation of zero leaves the order unchanged.
+
+Use options 3–8 to amend a configuration, option 9 to review its contents and option 10 to save it as a TSV file. Adding a site creates an empty weekly allocation matrix; renaming or moving a site preserves its existing visits. Deleting a site removes its visits after confirmation. A successful load replaces the current configuration; an invalid load leaves it unchanged. Saving and generating require a valid configuration.
+
+The configuration format is UTF-8 tab-separated text, beginning with `ROTA` followed by a tab and `1` (the configuration format version). See the [C++ Technical Specification](cpp/TECHNICAL_SPECIFICATION.md) for the record format. Text reports can be viewed in a monospaced editor; CSV reports can be opened in a spreadsheet application. Existing output files require confirmation before interactive overwrite.
+
+Reports can also be generated without interactive input:
+
+```bash
+./cpp/rota.exe --generate test/cpp-test/summer_1987.tsv summer_1987_report.txt summer_1987_report.csv
+```
+
+Use new output filenames: unattended generation refuses to overwrite existing files. Exit status 0 indicates success, 1 a processing error and 2 invalid command-line usage.
+
 ## 5. Testing and verification
 
 ### 5.1 Original regression datasets
@@ -373,7 +423,7 @@ Both reports cover eleven complete working weeks with the standard five-site pat
 | Expected report | [Text](test/summer_1987/summer_1987_expected.txt) | [Text](test/spring_1988/spring_1988_expected.txt) |
 | Expected dated assignments | [CSV](original-PRIMOS/output/summer_1987_expected.csv) | [CSV](original-PRIMOS/output/spring_1988_expected.csv) |
 
-The primary evidence is the four original photographs in [`original-PRIMOS/archive/photos/out/`](original-PRIMOS/archive/photos/out/): DSC00300–DSC00301 (spring) and DSC00302–DSC00303 (summer). The archival copies of the reconstructed inputs are stored in [`original-PRIMOS/data/`](original-PRIMOS/data/), with the text and CSV reference reports in [`original-PRIMOS/output/`](original-PRIMOS/output/). The `test/` directory contains the working input and text fixtures for the Pascal restoration and future C++ and JavaScript implementations. Keep the archival copies unchanged. The input sequences are inferred, and printer spacing has been normalised.
+The primary evidence is the four original photographs in [`original-PRIMOS/archive/photos/out/`](original-PRIMOS/archive/photos/out/): DSC00300–DSC00301 (spring) and DSC00302–DSC00303 (summer). The archival copies of the reconstructed inputs are stored in [`original-PRIMOS/data/`](original-PRIMOS/data/), with the text and CSV reference reports in [`original-PRIMOS/output/`](original-PRIMOS/output/). The `test/` directory contains the working fixtures for the Pascal restoration and modern implementations, including the C++ TSV configurations in `test/cpp-test/`. Keep the archival copies unchanged. The input sequences are inferred, and printer spacing has been normalised.
 
 A separate logic model was used during recovery to compare the reconstructed inputs and expected assignments. All 110 daily records and 352 nonblank half-day assignments matched. This independent model check was not an execution test of the Pascal source, and does not establish byte-for-byte fidelity of printer output.
 
@@ -413,7 +463,7 @@ Acceptance criteria:
 - Explain any intentional formatting differences, such as removal of printer escape sequences.
 - Run additional boundary tests before claiming the port is complete.
 
-Repeat the historical tests for the C++ and JavaScript implementations. Compare logical assignments across implementations and use additional independent expected results; agreement alone is not proof of correctness if they share a defect.
+The historical tests have now been repeated for C++ (section 5.5). Repeat them for JavaScript when implemented. Compare logical assignments across implementations and use additional independent expected results; agreement alone is not proof of correctness if they share a defect.
 
 ### 5.3 Current Free Pascal regression status (7 December 2026)
 
@@ -430,7 +480,7 @@ The available summer trial output was rechecked against the recovered summer CSV
 
 ### 5.4 Additional test cases
 
-These are proposed tests, not completed tests or original 1987 results. They will guide modern development; any legacy test results should be recorded separately from modern acceptance criteria.
+These are the original proposed test cases, not completed Pascal tests or original 1987 results. The modern C++ implementation has different requirements where legacy limits were removed; its completed tests are recorded in section 5.5.
 
 | Case | Intended result / investigation |
 |---|---|
@@ -451,6 +501,40 @@ These are proposed tests, not completed tests or original 1987 results. They wil
 | Maximum holiday count | Validate all eight dates and reject a ninth |
 | Empty or overlong names/title; nonnumeric input | Handle invalid input safely |
 | Re-enter rota | Clear prior state and replace output only as intended |
+
+### 5.5 C++ regression and acceptance testing (8 December 2026)
+
+Run the Python 3 regression suite from the repository root after compiling:
+
+```bash
+python test/cpp-test/test_rota.py cpp/rota.exe
+```
+
+Final Windows regression results after the readability refactoring:
+
+| Check | Result |
+|---|---|
+| Automated regression tests | 23/23 passed |
+| Execution time | 2.073 seconds |
+| Summer 1987 | All 55 dates and 330 assignment cells matched |
+| Spring 1988 | All 55 dates and 330 assignment cells matched |
+| Historical assignment totals | 352 populated and 308 blank cells across both reports |
+| Gregorian calendar comparison | 5,844 consecutive dates and weekday labels checked against Python |
+| Additional automated tests | Passed: date limits, leap days, cross-year and midweek ranges, weekends, holidays, rotation, mixed sessions, invalid configurations, long names, CSV quoting, BOM, repeatability, overwrite protection, interactive new/edit/export, save/load and site maintenance |
+
+Manual acceptance testing on Windows preceded the final readability refactoring. The following results were confirmed during that testing:
+
+| Operation | Result |
+|---|---|
+| Load, save and reload | Passed |
+| Edit period, holidays and staff | Passed |
+| Rename, move, add and delete sites | Passed |
+| Edit visit | Passed |
+| Edit rotation | Passed: steps 1 and 2, including incomplete-cycle warning for step 2 with eight staff |
+| Display configuration and generate/review | Passed |
+| Export text and CSV | Passed |
+
+New configuration creation is covered by the automated interactive test. The final refactored source passed the full regression suite; the entire manual sequence was not repeated after refactoring. No outstanding functional defects were identified by these tests. The JavaScript implementation and cross-implementation testing remain outstanding.
 
 ## 6. Known limitations and restoration approach
 
@@ -488,30 +572,31 @@ These compatibility changes were checked against the recovered original and the 
 
 Both the original source and the working Free Pascal restoration will remain unchanged. The aim of the Pascal restoration was to recover and run the historical application, not to redesign it. Outstanding acceptance checks and known limitations remain documented; improvements belong in the new implementations.
 
-### 6.3 C++ application — planned
+### 6.3 C++ application — implemented
 
-The next implementation will be a standalone C++ rota generator in `cpp/`. It will retain the original application's purpose while removing the limitations of its 1987 environment. No C++ source or executable is available yet.
+The standalone C++17 implementation in [`cpp/rota.cpp`](cpp/rota.cpp) retains the original application's purpose while removing the restrictions of its 1987 environment. It implements:
 
-Proposed requirements:
+- Interactive entry, amendment, saving and loading of reusable TSV configurations.
+- Longer staff and site names and dynamic collections.
+- Full Gregorian dates (years 0001–9999), including valid cross-year and single-day ranges, with strict date validation.
+- Configurable weekly allocations and rotation, independent AM/PM assignments and conflict detection.
+- Site maintenance without source edits, including preservation of visits when renaming or moving sites.
+- Formatted text reports with dynamic column widths and CSV export.
+- Separate calendar, validation, scheduling, serialisation, reporting and console functions within one source file.
 
-- Load, save, amend and reuse input parameters in a human-readable configuration file, as well as supporting interactive entry.
-- Support longer site and staff names and dynamic collections.
-- Use full Gregorian dates, including valid cross-year and single-day ranges; reject impossible dates before processing.
-- Make site requirements and allocation/rotation rules configurable instead of hardcoded.
-- Support independent AM and PM assignments, detect conflicting assignments and validate staffing capacity.
-- Generate readable text reports with automatic column widths and CSV export.
-- Separate calendar and scheduling logic from input, output and the user interface.
-- Use the two historical datasets and additional boundary cases to verify the implementation.
+The historical tests, additional automated regression tests and manual acceptance results are recorded in section 5.5. The shared [Functional Specification](documents/FUNCTIONAL_SPECIFICATION.md) defines the scheduling policy; the [C++ Technical Specification](cpp/TECHNICAL_SPECIFICATION.md) documents the implementation and configuration format.
 
-The precise configuration format and scheduling policy remain to be agreed. Staff availability, leave, manual overrides and workload analysis are possible later enhancements rather than implemented functionality.
+The modern application remains a deterministic rota generator, not a general-purpose scheduling or optimisation engine. Staff availability, individual leave, manual overrides and workload analysis are not implemented. Name comparison is ASCII case-insensitive; text alignment for wide or combining Unicode characters is approximate. Very large configurations or date ranges may exhaust available memory.
+
+C++ development is complete for the agreed scope. The implementation is to be preserved as the reference for the JavaScript version.
 
 ### 6.4 JavaScript web application — planned
 
-A browser-based implementation is planned for `web/`, after the C++ application has been developed and tested. Users will be able to generate rotas directly from the Bond & Pollard website without installing or compiling software.
+A browser-based implementation is planned for `web/`, following completion of C++ development and testing. Users will be able to generate rotas directly from the Bond & Pollard website without installing or compiling software.
 
 The initial design will use HTML, CSS and JavaScript, with a responsive interface compatible with desktop and mobile browsers. Staff and site details, visiting requirements and term dates will be entered or loaded in the browser. Users should be able to save and reload configurations and export or print the resulting rota. The scheduling engine should operate locally in the browser without a database or server-side submission of staff data.
 
-The exact configuration format, interface and export formats remain to be designed. The historical fixtures and modern regression cases will be shared with the C++ implementation. No web application has been deployed yet.
+The browser application will use the same TSV configuration format and logical scheduling and reporting requirements as C++. The interface design and browser-specific implementation remain outstanding. The historical fixtures and modern regression cases will be shared with the C++ implementation. No web application has been deployed yet.
 
 Follow incremental development: preserve, compile, verify, implement and test the C++ version, then develop and test the web version. Do not combine historical recovery with unreviewed algorithm changes.
 
@@ -531,7 +616,7 @@ The systems documentation banner records a last modification of 3 June 1987 at 1
 
 ### 7.2 Repository layout
 
-Current tracked files, as listed by `git ls-files` on 7 December 2026:
+Repository layout as documented on 8 December 2026 (historical listing from 7 December, updated to include the known C++ source, specifications and test files):
 
 ```text
 rota/
@@ -571,7 +656,16 @@ rota/
 │       └── summer_1987_expected.txt
 ├── pascal/
 │   └── rota.pas
+├── cpp/
+│   ├── rota.cpp
+│   └── TECHNICAL_SPECIFICATION.md
+├── documents/
+│   └── FUNCTIONAL_SPECIFICATION.md
 └── test/
+    ├── cpp-test/
+    │   ├── test_rota.py
+    │   ├── spring_1988.tsv
+    │   └── summer_1987.tsv
     ├── spring_1988/
     │   ├── spring_1988_expected.txt
     │   └── spring_1988_input.txt
@@ -580,9 +674,9 @@ rota/
         └── summer_1987_input.txt
 ```
 
-The repository is organised by application rather than programming language. The `original-PRIMOS/` directory is the historical baseline; `pascal/` contains the working restoration; `test/` contains shared historical regression fixtures. The `.DATA` and `.txt` documentation copies are retained under their existing names.
+The repository is organised by application rather than programming language. The `original-PRIMOS/` directory is the historical baseline; `pascal/` contains the working restoration; `cpp/` contains the modern console application; `documents/` contains the shared functional specification; `test/` contains historical fixtures and modern regression tests. The `.DATA` and `.txt` documentation copies are retained under their existing names.
 
-The future `cpp/` and `web/` directories will be added as development proceeds. Locally generated reports, compiler output and IDE files are not included in the tracked listing. Empty directories are not tracked by Git.
+The `web/` directory is planned for the next stage. Locally generated reports, compiler output and IDE files are omitted from the layout. Empty directories are not tracked by Git.
 
 ### 7.3 Restoration and development checklist
 
@@ -604,11 +698,17 @@ The future `cpp/` and `web/` directories will be added as development proceeds. 
 
 **Modern development**
 
-- [ ] Define the detailed C++ requirements and configuration format.
-- [ ] Implement and regression test the C++ application.
+- [x] Define the detailed C++ requirements and configuration format.
+- [x] Implement the C++ application.
+- [x] Reproduce both historical rotas and complete automated regression testing.
+- [x] Complete manual acceptance testing of the existing-configuration workflow.
+- [x] Complete C++ readability refactoring and rerun all 23 regression tests on Windows.
+- [x] Update the README for the completed C++ implementation.
+- [ ] Update the shared Functional Specification and C++ Technical Specification for the completed implementation.
+- [ ] Commit and freeze the completed C++ implementation.
 - [ ] Implement the JavaScript web application.
 - [ ] Test the web application on desktop and mobile browsers.
-- [ ] Update the README with the completed implementation and operating instructions.
+- [ ] Update the README with the completed web implementation and operating instructions.
 
 **Publication**
 

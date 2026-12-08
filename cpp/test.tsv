@@ -1,0 +1,34 @@
+ROTA	1
+title	SUMMER TERM 1987
+start	1987-04-27
+end	1987-07-10
+rotation	5
+staff	GITA
+staff	MASOOD
+staff	BOBBIE
+staff	BILL
+staff	MARTIN
+staff	IAN
+staff	STEVE
+staff	DAVE
+site	JDX
+site	AYT
+site	HOL
+site	DID
+site	GAS
+visit	1	MON	AM	1
+visit	1	MON	PM	1
+visit	1	TUE	AM	2
+visit	1	TUE	PM	2
+visit	1	WED	AM	3
+visit	1	WED	PM	3
+visit	1	THU	AM	4
+visit	1	THU	PM	4
+visit	1	FRI	AM	5
+visit	1	FRI	PM	5
+visit	2	TUE	AM	1
+visit	2	THU	AM	1
+visit	3	TUE	PM	3
+visit	3	THU	PM	3
+visit	4	WED	PM	2
+visit	5	WED	PM	4

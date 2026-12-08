@@ -1,0 +1,69 @@
+SUMMER TERM 1987
+
+Date        Day  JDX_AM  JDX_PM  AYT_AM  HOL_PM  DID_PM  GAS_PM  Status
+-----------------------------------------------------------------------------
+1987-04-27  MON  GITA    GITA                                    
+1987-04-28  TUE  MASOOD  MASOOD  GITA    BOBBIE                  
+1987-04-29  WED  BOBBIE  BOBBIE                  MASOOD  BILL    
+1987-04-30  THU  BILL    BILL    GITA    BOBBIE                  
+1987-05-01  FRI  MARTIN  MARTIN                                  
+-----------------------------------------------------------------------------
+1987-05-04  MON  IAN     IAN                                     
+1987-05-05  TUE  STEVE   STEVE   IAN     DAVE                    
+1987-05-06  WED  DAVE    DAVE                    STEVE   GITA    
+1987-05-07  THU  GITA    GITA    IAN     DAVE                    
+1987-05-08  FRI  MASOOD  MASOOD                                  
+-----------------------------------------------------------------------------
+1987-05-11  MON  BOBBIE  BOBBIE                                  
+1987-05-12  TUE  BILL    BILL    BOBBIE  MARTIN                  
+1987-05-13  WED  MARTIN  MARTIN                  BILL    IAN     
+1987-05-14  THU  IAN     IAN     BOBBIE  MARTIN                  
+1987-05-15  FRI  STEVE   STEVE                                   
+-----------------------------------------------------------------------------
+1987-05-18  MON  DAVE    DAVE                                    
+1987-05-19  TUE  GITA    GITA    DAVE    MASOOD                  
+1987-05-20  WED  MASOOD  MASOOD                  GITA    BOBBIE  
+1987-05-21  THU  BOBBIE  BOBBIE  DAVE    MASOOD                  
+1987-05-22  FRI  BILL    BILL                                    
+-----------------------------------------------------------------------------
+1987-05-25  MON  MARTIN  MARTIN                                  
+1987-05-26  TUE  IAN     IAN     MARTIN  STEVE                   
+1987-05-27  WED  STEVE   STEVE                   IAN     DAVE    
+1987-05-28  THU  DAVE    DAVE    MARTIN  STEVE                   
+1987-05-29  FRI  GITA    GITA                                    
+-----------------------------------------------------------------------------
+1987-06-01  MON  MASOOD  MASOOD                                  
+1987-06-02  TUE  BOBBIE  BOBBIE  MASOOD  BILL                    
+1987-06-03  WED  BILL    BILL                    BOBBIE  MARTIN  
+1987-06-04  THU  MARTIN  MARTIN  MASOOD  BILL                    
+1987-06-05  FRI  IAN     IAN                                     
+-----------------------------------------------------------------------------
+1987-06-08  MON  STEVE   STEVE                                   
+1987-06-09  TUE  DAVE    DAVE    STEVE   GITA                    
+1987-06-10  WED  GITA    GITA                    DAVE    MASOOD  
+1987-06-11  THU  MASOOD  MASOOD  STEVE   GITA                    
+1987-06-12  FRI  BOBBIE  BOBBIE                                  
+-----------------------------------------------------------------------------
+1987-06-15  MON  BILL    BILL                                    
+1987-06-16  TUE  MARTIN  MARTIN  BILL    IAN                     
+1987-06-17  WED  IAN     IAN                     MARTIN  STEVE   
+1987-06-18  THU  STEVE   STEVE   BILL    IAN                     
+1987-06-19  FRI  DAVE    DAVE                                    
+-----------------------------------------------------------------------------
+1987-06-22  MON  GITA    GITA                                    
+1987-06-23  TUE  MASOOD  MASOOD  GITA    BOBBIE                  
+1987-06-24  WED  BOBBIE  BOBBIE                  MASOOD  BILL    
+1987-06-25  THU  BILL    BILL    GITA    BOBBIE                  
+1987-06-26  FRI  MARTIN  MARTIN                                  
+-----------------------------------------------------------------------------
+1987-06-29  MON  IAN     IAN                                     
+1987-06-30  TUE  STEVE   STEVE   IAN     DAVE                    
+1987-07-01  WED  DAVE    DAVE                    STEVE   GITA    
+1987-07-02  THU  GITA    GITA    IAN     DAVE                    
+1987-07-03  FRI  MASOOD  MASOOD                                  
+-----------------------------------------------------------------------------
+1987-07-06  MON  BOBBIE  BOBBIE                                  
+1987-07-07  TUE  BILL    BILL    BOBBIE  MARTIN                  
+1987-07-08  WED  MARTIN  MARTIN                  BILL    IAN     
+1987-07-09  THU  IAN     IAN     BOBBIE  MARTIN                  
+1987-07-10  FRI  STEVE   STEVE                                   

@@ -1,4 +1,4 @@
-"""ROTA C++ regression tests. Python 3 standard library only.
+"""ROTA regression tests. Python 3 standard library only.
 Run from any directory: python test/cpp-test/test_rota.py cpp/rota.exe
 Optional second argument: directory containing historical expected CSV files.
 """
@@ -167,6 +167,83 @@ class RotaTests(unittest.TestCase):
         self.assertIn('Exported.',result.stdout)
         self.assertEqual(read_csv(self.csv)[0],{'date':'2027-01-04','Office_AM':'Alice','Office_PM':'Bob','status':''})
         self.assertIn('visit\t1\tMON\tPM\t2',p.read_text())
+
+    def edit_sites(self, commands, data):
+        original = self.root / 'original.tsv'
+        original.write_text(data, encoding='utf-8')
+        saved = self.root / 'saved.tsv'
+        commands = ['2', str(original), '6'] + commands
+        commands += ['Q', '10', str(saved), '12', str(self.text), str(self.csv), 'Q']
+        result = subprocess.run([str(EXE)], input='\n'.join(commands) + '\n',
+                                text=True, capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Saved.', result.stdout)
+        self.assertIn('Exported.', result.stdout)
+        return saved.read_text(encoding='utf-8'), read_csv(self.csv), result.stdout
+
+    def test_site_rename_preserves_visits(self):
+        data = config(sites=('Office', 'Branch'),
+                      visits=((1, 'MON', 'AM', 1), (2, 'MON', 'PM', 2)))
+        saved, rows, output = self.edit_sites(['1', '2', 'New Branch'], data)
+        self.assertEqual(saved, data.replace('site\tBranch\n', 'site\tNew Branch\n'))
+        self.assertEqual(rows[0]['Office_AM'], 'Alice')
+        self.assertEqual(rows[0]['New Branch_PM'], 'Bob')
+        self.assertNotIn('Error:', output)
+
+    def test_site_add_move_delete(self):
+        data = config(sites=('Office', 'Branch', 'Store'),
+                      visits=((1, 'MON', 'AM', 1), (2, 'MON', 'PM', 2),
+                              (3, 'MON', 'AM', 2)))
+        # Move in both directions, add an empty site, then delete Store.
+        commands = ['4', '1', '3', '4', '2', '1', '2', 'Annex', '3', '1', 'y']
+        saved, rows, output = self.edit_sites(commands, data)
+        self.assertEqual(saved, config(sites=('Branch', 'Office', 'Annex'),
+                                      visits=((1, 'MON', 'PM', 2), (2, 'MON', 'AM', 1))))
+        self.assertEqual(list(rows[0]), ['date', 'Branch_PM', 'Office_AM', 'status'])
+        self.assertEqual(rows[0]['Branch_PM'], 'Bob')
+        self.assertEqual(rows[0]['Office_AM'], 'Alice')
+        self.assertNotIn('Error:', output)
+
+    def test_site_duplicate_and_cancelled_delete(self):
+        data = config(sites=('Office', 'Branch'),
+                      visits=((1, 'MON', 'AM', 1), (2, 'MON', 'PM', 2)))
+        commands = ['1', '2', 'OFFICE', '2', 'branch', '3', '2', '']
+        saved, rows, output = self.edit_sites(commands, data)
+        self.assertEqual(saved, data)
+        self.assertEqual(output.count('Duplicate site name:'), 2)
+        self.assertEqual(rows[0]['Branch_PM'], 'Bob')
+
+    def test_site_last_delete_rejected(self):
+        data = config()
+        saved, rows, output = self.edit_sites(['3', '1'], data)
+        self.assertEqual(saved, data)
+        self.assertIn('At least one site required', output)
+        self.assertEqual(rows[0]['Office_AM'], 'Alice')
+
+    def test_successful_reload_replaces_configuration(self):
+        original = self.root / 'original.tsv'
+        replacement = self.root / 'replacement.tsv'
+        saved = self.root / 'saved.tsv'
+        original.write_text(config(end='2027-01-11', sites=('Office', 'Branch'),
+                                   visits=((1, 'MON', 'AM', 1), (2, 'MON', 'PM', 2)),
+                                   holidays=('2027-01-04',)), encoding='utf-8')
+        new_data = config(start='2027-02-01', end='2027-02-01', rotation=0,
+                          staff=('Carol',), sites=('Depot',), visits=((1, 'MON', 'PM', 1),))
+        replacement.write_text(new_data, encoding='utf-8')
+        # Review the old report, load another file, edit it in memory, then
+        # reload the same filename. No old settings or edits should remain.
+        commands = ['2', str(original), '11', '2', str(replacement), '6',
+                    '1', '1', 'Temporary', 'Q', '2', str(replacement),
+                    '10', str(saved), '12', str(self.text), str(self.csv), 'Q']
+        result = subprocess.run([str(EXE)], input='\n'.join(commands) + '\n',
+                                text=True, capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('BANK HOLIDAY', result.stdout)
+        self.assertEqual(result.stdout.count('Loaded.'), 3)
+        self.assertNotIn('Error:', result.stdout)
+        self.assertEqual(saved.read_text(encoding='utf-8'), new_data)
+        self.assertEqual(read_csv(self.csv), [{'date': '2027-02-01',
+                         'Depot_PM': 'Carol', 'status': ''}])
 
     def test_overwrite_protection(self):
         self.run_config(config()); before=self.text.read_bytes()

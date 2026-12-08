@@ -1,17 +1,19 @@
 # ROTA — C++ Technical Specification
 
-**Version:** 0.1  
-**Date:** 7 December 2026  
+**Version:** 1.0 — C++ implementation baseline  
+**Date:** 8 December 2026  
 **Functional requirements:** [FUNCTIONAL_SPECIFICATION.md](../documents/FUNCTIONAL_SPECIFICATION.md)
 
 ## 1. Implementation
 
-A standalone C++17 console application in `rota.cpp`, using only standard libraries. Compile with GCC/MinGW (or another C++17 compiler):
+A standalone C++17 console application in `cpp/rota.cpp`, using only standard libraries. Compile with GCC/MinGW (or another C++17 compiler) from the repository root. For Windows using Git Bash:
 
-```bat
-g++ -std=c++17 -Wall -Wextra -pedantic rota.cpp -o rota.exe
-rota.exe
+```bash
+g++ -std=c++17 -Wall -Wextra -pedantic cpp/rota.cpp -o cpp/rota.exe
+./cpp/rota.exe
 ```
+
+In Windows Command Prompt, run `cpp\rota.exe` instead of `./cpp/rota.exe`.
 
 The original PRIMOS and Free Pascal implementations remain unchanged. Keep the calendar, validation, scheduling, serialisation, reporting and console functions separate within one source file. Split into compilation units only if warranted later.
 
@@ -22,7 +24,7 @@ The original PRIMOS and Free Pascal implementations remain unchanged. Keep the c
 | `Date` | Year, month, day; Gregorian validation, ISO format and day ordinal. |
 | `Site` | Name and a seven-day by two-session matrix of staff positions. Zero = no assignment. |
 | `Config` | Title, start/end dates, holiday set, ordered staff and sites, weekly left rotation step. |
-| `Column` | Site index and AM/PM session. |
+| `Column` | Zero-based site index, AM/PM session index and report column label. |
 | `Row` | Date, holiday flag and resolved staff names in active column order. |
 | `Report` | Title, active columns and generated rows. |
 
@@ -56,44 +58,66 @@ Save only valid configurations, including the original staff order. Parse into a
 
 | Function | Responsibility |
 |---|---|
-| `parseDate`, `ordinal`, `nextDate`, `weekday` | Strict ISO dates, Gregorian leap years, chronological iteration and weekday calculation. |
+| `trim`, `toLowerAscii`, `parseInteger` | Trim surrounding ASCII spaces, perform ASCII case folding and parse integers strictly. |
+| `leap`, `monthDays`, `validDate`, `parseDate`, `formatDate`, `ordinal`, `nextDate`, `weekday` | Gregorian leap years, month lengths, strict ISO date validation and formatting, chronological iteration and weekday calculation. |
 | `validate` | Validate date range, holidays, names, staff positions, nonempty pattern and simultaneous assignments. |
 | `rotationWarning` | Use greatest common divisor of staff count and nonzero rotation step to identify incomplete cycles. Zero explicitly disables rotation. |
 | `loadConfig`, `saveConfig` | Read/write the shared configuration format. |
 | `generate` | Build report using the original weekly pattern and a rotation offset; do not mutate configuration. |
 | `writeText`, `writeCsv` | Render report and CSV from the same generated rows. |
+| `editSites`, `editVisit`, `editRotation` | Maintain ordered sites and their weekly allocations, individual visits and rotation step. |
+| `checkDestination`, `outputFile`, `exportBoth` | Check destinations, write files and export text and CSV reports from the same generated report. |
 | `interactive` | New configuration, edit parameters, load/save, display/export and quit. |
 
 Calendar ordinal counts days from 0001-01-01 (Monday). Use integer Gregorian arithmetic; stop before incrementing the maximum supported date. The first date uses offset zero. On each subsequent Monday, add the rotation step modulo staff count, even on a holiday. For position `p`, resolve `staff[(offset + p - 1) % staff_count]`. Detect conflicts by checking positions per weekday/session before generation: a rotation is a bijection so a valid weekly matrix cannot introduce a conflict later. Include all weekdays, configured weekend days and designated holidays. On holidays, blank all assignments. Active columns are ordered by site, AM before PM, and include only sessions used at least once in the weekly pattern.
 
 ## 5. Console and output
 
-Menu: new, load, edit period, edit holidays, edit staff, edit sites, edit rotation, edit individual visit, display configuration, save, generate/review, export, quit. A new configuration prompts for all fields. Editing staff or sites replaces the corresponding ordered list; site patterns remain associated with existing exact site names, and staff positions retain their numeric meanings. Changing list order can change assignments: validate before generating. Drafts may be temporarily invalid while being edited. Loading an invalid file retains the current draft. Generation and saving require a valid configuration.
+Menu: new, load, edit period, edit holidays, edit staff, edit sites, edit rotation, edit individual visit, display configuration, save, generate/review, export, quit. A new configuration prompts for all fields. Editing staff replaces the ordered staff list; staff positions retain their numeric meanings. The Edit sites submenu supports renaming a site without changing its visits, adding a site with no visits, deleting a site and its visits after confirmation (at least one site must remain), and moving an entire site to a new report position without losing its visits. Site names must remain unique. A successful load replaces the entire configuration, including staff, sites, holidays and visits; each review or export generates a fresh report. Loading an invalid file retains the current draft. Drafts may be temporarily invalid while being edited. Generation and saving require a valid configuration.
 
 Text report: title, ISO date, abbreviated weekday, dynamically padded site/session columns, status and weekly separators. CSV header: `date,<site>_AM,<site>_PM,...,status`; status is `BANK HOLIDAY` or empty. Quote CSV fields containing commas, quotes or line breaks, doubling embedded quotes. Output files are UTF-8; no printer control sequences.
 
-Interactive exports prompt before replacing existing files. Unattended mode refuses existing output files:
+Interactive saves and exports prompt before replacing existing files. Unattended mode refuses existing output files. Output destinations must not be directories or symbolic links; text and CSV destinations must refer to different files. From the repository root in Git Bash:
 
-```bat
-rota.exe --generate configuration.tsv report.txt report.csv
+```bash
+./cpp/rota.exe --generate configuration.tsv report.txt report.csv
 ```
 
 Exit status 0 = success, 1 = input/configuration/output error, 2 = invalid command-line usage. Errors and rotation warnings go to stderr in unattended mode. Validate before opening report files. An I/O failure may leave an incomplete file; do not treat it as a successful export. No claim of atomic multi-file output is made.
 
 ## 6. Testing
 
-Use the shared configuration fixtures in `test/cpp-test/` and original CSVs in `original-PRIMOS/output/`. The historical tests compare every date and assignment cell, disregarding the additional status column. Additional tests cover dates, rotation, holidays, weekend visits, conflicts, invalid configuration, long names, CSV quoting, save/load and output overwrite protection. The supplied Python 3 regression script is a development tool only; ROTA itself has no Python dependency.
+Use the shared configuration fixtures in `test/cpp-test/` and original CSVs in `original-PRIMOS/output/`. The historical tests compare every date and assignment cell, disregarding the additional status column. Additional tests cover dates, rotation, holidays, weekend visits, conflicts, invalid configuration, long names, CSV quoting, save/load, output overwrite protection, site maintenance (rename, add, move, delete, duplicate names, cancelled deletion and protection of the last site), and complete replacement of an existing configuration on successful reload. The supplied Python 3 regression script is a development tool only; ROTA itself has no Python dependency.
 
-Windows example from the repository root:
+Windows example from the repository root in Git Bash:
 
-```bat
-python test\cpp-test\test_rota.py cpp\rota.exe
+```bash
+python test/cpp-test/test_rota.py cpp/rota.exe
 ```
 
 The JavaScript implementation will use the same configuration syntax and logical report requirements. Exact visual text alignment need not match across platforms.
 
 ### Initial verification — 7 December 2026
 
-Compiled on Linux with GCC 14.2.0 (`-std=c++17 -Wall -Wextra -Wpedantic -O2`), with no compiler diagnostics. All 18 Python regression test methods passed. Both historical reports match all 55 dates and all 330 assignment cells (176 populated and 154 blank) per case. An additional calendar test checks 5,844 consecutive dates and their weekday labels against Python's Gregorian calendar. These tests include console input through redirected stdin, not direct keyboard operation on Windows. A Windows/MinGW compilation and interactive smoke test remain outstanding; the JavaScript cross-implementation tests are deferred until that version exists.
+Compiled on Linux with GCC 14.2.0 (`-std=c++17 -Wall -Wextra -Wpedantic -O2`), with no compiler diagnostics. All 18 Python regression test methods passed. Both historical reports match all 55 dates and all 330 assignment cells (176 populated and 154 blank) per case. An additional calendar test checks 5,844 consecutive dates and their weekday labels against Python's Gregorian calendar. These initial tests include console input through redirected stdin, not direct keyboard operation on Windows. This is the historical initial verification result, superseded by the expanded test suite below.
+
+### Final C++ verification — 8 December 2026
+
+The developer completed manual acceptance testing on Windows before the final source readability refactoring. This covered configuration loading and saving, period and holiday maintenance, staff maintenance, site renaming, adding, moving and deleting, rotation steps of one and two (including the incomplete-cycle warning), individual visits, configuration display, report generation and text/CSV export. New configuration entry is covered by the automated regression suite. The refactoring expanded the source and renamed utility functions without changing the shared configuration format or intended scheduling behaviour.
+
+Following the refactoring, the developer ran the expanded regression suite on Windows and reported the following results:
+
+| Check | Result |
+|---|---|
+| Regression test methods | 23/23 passed |
+| Failures or errors | None reported |
+| Execution time | 2.073 seconds |
+| Summer 1987 historical comparison | Passed: 55 dated rows, 176 populated and 154 blank assignment cells |
+| Spring 1988 historical comparison | Passed: 55 dated rows, 176 populated and 154 blank assignment cells |
+| Calendar comparison against Python | Passed: 5,844 consecutive dates and weekday labels |
+| Site maintenance and complete configuration replacement | Passed |
+| Windows manual acceptance | Passed before final readability refactoring |
+
+The C++ implementation is the working baseline for subsequent JavaScript development. The JavaScript cross-implementation tests and desktop/mobile browser acceptance tests remain outstanding. The results above distinguish the developer's final Windows regression run from the earlier manual acceptance and Linux verification.
 
 Known implementation restrictions: ASCII-only case folding of names; approximate Unicode report widths; TSV fields exclude ASCII control characters; a very large date range/site matrix can exhaust memory because the report is held in memory. These are documented limits rather than completed tests of every possible input.
