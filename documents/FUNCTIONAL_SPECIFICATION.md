@@ -1,19 +1,19 @@
 # ROTA — Functional Specification
 
 **Author:** Ian Bond / Bond & Pollard  
-**Version:** 1.0 — shared C++ and JavaScript functional baseline  
-**Date:** 8 December 2026
+**Version:** 1.1 — clarify holiday and staff absence management  
+**Date:** 9 December 2026
 
 ## 1. Purpose and scope
 
-ROTA generates staff rotas for organisations providing services at one or more sites. The application allocates named staff to recurring morning (AM) and afternoon (PM) sessions over a specified period, rotating duties between weeks and excluding designated holidays.
+ROTA generates staff rotas for organisations providing services at one or more sites. The application allocates named staff to recurring morning (AM) and afternoon (PM) sessions over a specified period, rotating duties between weeks and excluding designated bank holidays and organisation-wide closure dates.
 
 ROTA is a modernisation of the original 1987 Manchester Polytechnic application. The original PRIMOS source and restored Free Pascal version remain unchanged. This specification applies to both new implementations:
 
 - A standalone C++ console application.
 - A JavaScript web application, running in a browser without installation or registration.
 
-Both implementations must produce the same logical results for the same configuration. The initial release is a deterministic rota generator, not a workforce management or constraint optimisation system.
+Both implementations must produce the same logical results for the same configuration. The initial release is a deterministic rota generator, not a workforce management or constraint optimisation system. It produces a planned schedule; individual staff holidays, sickness and other absences are managed separately through manual amendments to exported reports (see section 5).
 
 Both modern implementations are complete for the agreed scope. Manual acceptance testing was performed before the final readability refactoring. On 8 December 2026, all 23 C++ regression tests, 16 JavaScript engine regression tests and five browser regression tests passed on Windows after refactoring (44 tests in total). This specification is their shared functional baseline. Website integration and deployed-site testing remain outstanding.
 
@@ -22,7 +22,7 @@ Both modern implementations are complete for the agreed scope. Manual acceptance
 | ID | Requirement | Description |
 |---|---|---|
 | CFG-01 | Period | Report title, inclusive start date and end date. |
-| CFG-02 | Holidays | Zero or more dates on which no staff are allocated. The operator supplies the dates. |
+| CFG-02 | Bank holidays and closure dates | Zero or more operator-supplied dates on which all visits are suppressed across all sites. Do not use these dates to record individual staff absences. |
 | CFG-03 | Staff | One or more named staff members, in their initial rotation order. |
 | CFG-04 | Sites | One or more named sites, in the desired report column order. Rename and reorder existing sites without losing visits; add sites with no visits; require confirmation before deleting sites and their visits. |
 | CFG-05 | Weekly requirements | For each site, weekday and session, specify either no visit or a visit assigned to a staff position. AM and PM are independent. |
@@ -44,7 +44,7 @@ The shared configuration format is tab-separated text (TSV), identified by the h
 | CAL-02 | Support inclusive date ranges, including single-day periods and periods spanning months or years. |
 | CAL-03 | Process dates in chronological order and calculate the correct weekday for every date. |
 | CAL-04 | Support recurring AM and PM visits on any day of the week. The historical configuration uses Monday to Friday only. |
-| CAL-05 | Suppress every assignment on a specified holiday and identify that date in the report. Holidays do not alter the weekly allocation pattern or rotation schedule. |
+| CAL-05 | Suppress every assignment on a specified bank holiday or organisation-wide closure date and identify that date in the report. These dates do not alter the weekly allocation pattern or rotation schedule. |
 
 ### 3.2 Allocation and rotation
 
@@ -97,11 +97,13 @@ Both historical fixtures use eight staff, a weekly left rotation of five, no wee
 
 **OUT-01 — Rota report.** Produce a titled, readable report with dates, weekdays and staff assignments in site order. Each site has an AM and/or PM column if that session is used anywhere in the weekly pattern. Column widths must accommodate headings and staff names without truncation. Omit columns for sessions with no configured visits anywhere in the weekly pattern; unassigned cells in active columns remain blank. Both plain-text reports estimate display width using Unicode code points; alignment of wide or combining characters may vary with the text viewer.
 
-Include every Monday–Friday within the period, any weekend day with a configured visit, and any explicitly designated holiday. Display holidays as `BANK HOLIDAY`, without assignments. Group or separate weeks clearly. The first and last dates must be handled correctly even when a period starts or ends midweek. The modern report need not reproduce historical printer control codes or exact typography.
+Include every Monday–Friday within the period, any weekend day with a configured visit, and any explicitly designated holiday. Display all designated bank holidays and closure dates as `BANK HOLIDAY`, without assignments. Group or separate weeks clearly. The first and last dates must be handled correctly even when a period starts or ends midweek. The modern report need not reproduce historical printer control codes or exact typography.
 
 **OUT-02 — CSV export.** Produce a machine-readable CSV file with an ISO date column, one column for each active site/session in the same order as the report (AM before PM), and a holiday/status column. Use `<site>_AM` and `<site>_PM` as assignment column headings. Preserve blank cells and escape commas, quotes and other special characters correctly. Historical CSV files have no status column; compare assignment columns independently of this additional field.
 
 **OUT-03 — Review and export.** Allow the operator to view the generated report and save text and CSV output using chosen filenames. The web implementation must also provide a printable view and downloadable files. In the console application, ROTA controls file destinations and overwrite protection; in the web application, the browser manages download locations and duplicate filenames. No PRIMOS or RUNOFF utilities are required.
+
+**Manual amendments — operational procedure.** After generating a rota, the administrator may amend a separate copy of the exported text report or CSV file to accommodate individual staff holidays, sickness and other absences. The administrator may substitute an available member of staff, reschedule a visit or clear the affected assignment if the visit is cancelled. The administrator is responsible for checking availability, avoiding conflicting assignments and ensuring appropriate cover. These amendments are made outside ROTA, are not validated by the application and do not update the saved TSV configuration. Retain the amended report separately: regenerating from the same configuration reproduces the original planned schedule, not the manual amendments.
 
 ## 6. Implementation constraints
 
@@ -109,7 +111,7 @@ Include every Monday–Friday within the period, any weekend day with a configur
 - C++: standard libraries, standalone executable, no external runtime services or database.
 - Web: HTML, CSS and JavaScript, responsive desktop/mobile interface, client-side processing. Do not transmit configuration or staff data to a server.
 - Share configuration formats, business rules and regression datasets between both implementations.
-- No modifications to the original or restored Pascal source. No Oracle APEX, native mobile application, staff availability/leave management, arbitrary shift times, payroll integration, multi-user accounts, manual assignment overrides or automatic optimisation in this release.
+- No modifications to the original or restored Pascal source. No Oracle APEX, native mobile application, staff availability/leave management, arbitrary shift times, payroll integration, multi-user accounts, in-application manual assignment overrides or automatic optimisation in this release.
 
 ## 7. Acceptance tests
 

@@ -1,7 +1,7 @@
 # ROTA — Web Technical Specification
 
-**Version:** 1.1 — UK date presentation; browser regression verification pending  
-**Date:** 8 December 2026  
+**Version:** 1.2 — Clarified holiday and absence management; UK date browser regression verification pending  
+**Date:** 9 December 2026  
 **Functional requirements:** [FUNCTIONAL_SPECIFICATION.md](../documents/FUNCTIONAL_SPECIFICATION.md)  
 **Reference implementation:** [C++ Technical Specification](../cpp/TECHNICAL_SPECIFICATION.md)
 
@@ -31,6 +31,8 @@ The engine exposes `RotaEngine` to the browser and exports the same object to No
 
 Indices and semantics match C++: Monday = 0, AM = 0, staff positions are one-based, and zero means no visit. Calendar arithmetic uses integers, not the browser's local date or timezone facilities. The staff offset is advanced by the configured rotation step, modulo the staff count, on every subsequent Monday, including holidays. The first date uses the initial staff order. Generation does not modify the supplied configuration. The shared rules determine active columns, dates, holiday suppression and warnings.
 
+The `holidays` collection represents bank holidays and other organisation-wide closure dates, not individual staff absences. All visits on a designated date are suppressed and the existing `BANK HOLIDAY` report label is retained. The engine generates a planned rota from the recurring weekly pattern and rotation; individual staff holidays, sickness and other absences are managed outside the scheduling engine.
+
 The engine uses the same validation and file formats as the C++ reference, including ASCII-space trimming, ASCII-only case folding, Gregorian dates (0001–9999), optional BOM and CRLF, and integer positions. `parseInteger` limits parsed values to signed 32-bit integers, matching the tested C++ compiler. The browser file reader rejects malformed UTF-8; valid UTF-8 is the shared format. Output uses LF line endings and no BOM. Text widths are measured in Unicode code points, as in C++; wide or combining characters can cause imperfect monospaced alignment.
 
 ### 2.1 Scheduling engine functions
@@ -53,12 +55,14 @@ The configuration record format is defined in the [C++ Technical Specification](
 
 ## 3. Browser interface
 
-- Enter the title, start/end dates in `DD-MM-YYYY` format, staff names and holidays (also `DD-MM-YYYY`) one per line, and the weekly rotation step. Empty lines in the multiline lists are ignored. The staff order determines the numeric positions; changing the list does not rewrite visit allocations. An invalid staff position remains visible for correction.
+- Enter the title, start/end dates in `DD-MM-YYYY` format, staff names and bank holidays or organisation-wide closure dates (also `DD-MM-YYYY`) one per line, and the weekly rotation step. Empty lines in the multiline lists are ignored. The staff order determines the numeric positions; changing the list does not rewrite visit allocations. An invalid staff position remains visible for correction.
 - Add a site with an empty seven-by-two visit matrix. Rename or move the entire site, retaining its visits. Deletion requires confirmation; the final site cannot be deleted. Temporarily invalid draft names and configurations are permitted but cannot be saved or generated.
 - Use `Load TSV file` to import a local configuration. Parse and validate the candidate before replacing the active draft. If loading fails, retain the previous draft and report. A successful import or any subsequent edit invalidates the current report. Ignore an asynchronous import if a newer import or edit has superseded it.
 - `New configuration` and `Load sample` replace the current draft after confirmation. The sample contains fictional staff and site names rather than historical staff data. The default rotation follows staff count until the operator explicitly edits it; imported rotations are preserved.
 - `Generate rota` validates the draft, generates a report from the engine, renders a table with week boundaries and displays an advisory rotation warning if required. An invalid draft cannot generate a partial report.
 - Save TSV or download text/CSV with user-selected leaf filenames. Blob URLs provide downloads without server-side data submission. The browser manages destination directories and overwrite/duplicate-file prompts. `Print report` invokes the browser print interface; print CSS hides the configuration and controls. Large numbers of columns may require a suitable print scale or paper size.
+
+To manage individual staff absences, the operator may amend a separate copy of the downloaded text or CSV report using a text editor or spreadsheet application, substituting available staff, rescheduling visits or clearing cancelled assignments. The operator is responsible for checking availability, conflicts and appropriate cover. External amendments are not validated by ROTA and do not update the browser report or saved TSV configuration. Regeneration will not reproduce these amendments; retain the amended report separately.
 
 The browser draft stores dates in `DD-MM-YYYY` format. Imported ISO dates are converted for display; before saving or generating, the draft is converted to an ISO candidate and validated by the engine. The on-screen and printed report displays `DD-MM-YYYY`. The engine, TSV schema and text/CSV exports retain `YYYY-MM-DD`, preserving compatibility with C++. Invalid entered dates are reported in the input format.
 

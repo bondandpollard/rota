@@ -1,7 +1,7 @@
 # ROTA — C++ Technical Specification
 
-**Version:** 1.0 — C++ implementation baseline  
-**Date:** 8 December 2026  
+**Version:** 1.1 — clarify holiday handling and manual report amendments  
+**Date:** 9 December 2026  
 **Functional requirements:** [FUNCTIONAL_SPECIFICATION.md](../documents/FUNCTIONAL_SPECIFICATION.md)
 
 ## 1. Implementation
@@ -50,7 +50,7 @@ visit	2	MON	AM	2
 visit	1	MON	PM	1
 ```
 
-`title`, `start`, `end` and `rotation` must appear exactly once. Each `staff` and `site` record adds a name in input order. `holiday` is optional and may repeat. Each `visit` record specifies site index, weekday (`MON`–`SUN`), session (`AM`/`PM`) and positive staff position. Omitted visits mean zero; duplicate site/day/session records are rejected. Records after the header may appear in any order; staff and site order is their encounter order. Blank lines are permitted; no comment or quoting syntax is defined. Names and titles may contain spaces, commas and quotes, but not tabs, newlines or other ASCII control characters. Surrounding ASCII spaces are trimmed; duplicate names are checked by ASCII case folding (full Unicode case folding is outside this first implementation). No fixed name, site or staff count limits are imposed. Text output uses UTF-8 code point widths as a simple approximation; exact alignment of wide/combining Unicode characters is not guaranteed.
+`title`, `start`, `end` and `rotation` must appear exactly once. Each `staff` and `site` record adds a name in input order. `holiday` is optional and may repeat. Each record identifies a bank holiday or other organisation-wide closure date, not an individual staff absence. Each `visit` record specifies site index, weekday (`MON`–`SUN`), session (`AM`/`PM`) and positive staff position. Omitted visits mean zero; duplicate site/day/session records are rejected. Records after the header may appear in any order; staff and site order is their encounter order. Blank lines are permitted; no comment or quoting syntax is defined. Names and titles may contain spaces, commas and quotes, but not tabs, newlines or other ASCII control characters. Surrounding ASCII spaces are trimmed; duplicate names are checked by ASCII case folding (full Unicode case folding is outside this first implementation). No fixed name, site or staff count limits are imposed. Text output uses UTF-8 code point widths as a simple approximation; exact alignment of wide/combining Unicode characters is not guaranteed.
 
 Save only valid configurations, including the original staff order. Parse into a temporary configuration, then validate before replacing the active one. Reject malformed records, unknown record types, missing fields and non-integer numeric values. Saving and loading the same valid configuration preserves its logical contents.
 
@@ -69,13 +69,15 @@ Save only valid configurations, including the original staff order. Parse into a
 | `checkDestination`, `outputFile`, `exportBoth` | Check destinations, write files and export text and CSV reports from the same generated report. |
 | `interactive` | New configuration, edit parameters, load/save, display/export and quit. |
 
-Calendar ordinal counts days from 0001-01-01 (Monday). Use integer Gregorian arithmetic; stop before incrementing the maximum supported date. The first date uses offset zero. On each subsequent Monday, add the rotation step modulo staff count, even on a holiday. For position `p`, resolve `staff[(offset + p - 1) % staff_count]`. Detect conflicts by checking positions per weekday/session before generation: a rotation is a bijection so a valid weekly matrix cannot introduce a conflict later. Include all weekdays, configured weekend days and designated holidays. On holidays, blank all assignments. Active columns are ordered by site, AM before PM, and include only sessions used at least once in the weekly pattern.
+Calendar ordinal counts days from 0001-01-01 (Monday). Use integer Gregorian arithmetic; stop before incrementing the maximum supported date. The first date uses offset zero. On each subsequent Monday, add the rotation step modulo staff count, even on a holiday. For position `p`, resolve `staff[(offset + p - 1) % staff_count]`. Detect conflicts by checking positions per weekday/session before generation: a rotation is a bijection so a valid weekly matrix cannot introduce a conflict later. Include all weekdays, configured weekend days and designated holidays. On holidays, blank all assignments. The engine generates a planned schedule and does not model individual staff holidays, sickness or other absences. Active columns are ordered by site, AM before PM, and include only sessions used at least once in the weekly pattern.
 
 ## 5. Console and output
 
 Menu: new, load, edit period, edit holidays, edit staff, edit sites, edit rotation, edit individual visit, display configuration, save, generate/review, export, quit. A new configuration prompts for all fields. Editing staff replaces the ordered staff list; staff positions retain their numeric meanings. The Edit sites submenu supports renaming a site without changing its visits, adding a site with no visits, deleting a site and its visits after confirmation (at least one site must remain), and moving an entire site to a new report position without losing its visits. Site names must remain unique. A successful load replaces the entire configuration, including staff, sites, holidays and visits; each review or export generates a fresh report. Loading an invalid file retains the current draft. Drafts may be temporarily invalid while being edited. Generation and saving require a valid configuration.
 
 Text report: title, ISO date, abbreviated weekday, dynamically padded site/session columns, status and weekly separators. CSV header: `date,<site>_AM,<site>_PM,...,status`; status is `BANK HOLIDAY` or empty. Quote CSV fields containing commas, quotes or line breaks, doubling embedded quotes. Output files are UTF-8; no printer control sequences.
+
+Individual staff holidays and other absences are managed outside ROTA by amending a separate copy of the exported text or CSV report. The administrator may substitute an available member of staff, reschedule a visit or clear the affected assignment if the visit is cancelled, and is responsible for checking availability, cover and conflicting assignments. Manual amendments are not validated by ROTA, do not modify the TSV configuration and are not reproduced on regeneration. Retain the amended report separately. The `BANK HOLIDAY` status and shared configuration format are unchanged.
 
 Interactive saves and exports prompt before replacing existing files. Unattended mode refuses existing output files. Output destinations must not be directories or symbolic links; text and CSV destinations must refer to different files. From the repository root in Git Bash:
 

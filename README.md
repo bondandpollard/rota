@@ -398,7 +398,7 @@ The interactive menu provides:
 
 To reproduce the summer 1987 rota, select option 2 and enter `test/cpp-test/summer_1987.tsv`. Select option 11 to review it, or option 12 to export it to text and CSV files. The [spring 1988 configuration](test/cpp-test/spring_1988.tsv) can be loaded in the same way.
 
-To create a new rota, select option 1 and enter the title, inclusive start/end dates (`YYYY-MM-DD`), holidays, ordered staff and sites, weekly rotation and AM/PM staff positions. Use zero for no visit. Staff positions are numbered from one; the rotation is the number of positions by which the staff list is rotated left each Monday after the initial date. A rotation of zero leaves the order unchanged.
+To create a new rota, select option 1 and enter the title, inclusive start/end dates (`YYYY-MM-DD`), bank holidays and other organisation-wide closure dates, ordered staff and sites, weekly rotation and AM/PM staff positions. Use zero for no visit. Staff positions are numbered from one; the rotation is the number of positions by which the staff list is rotated left each Monday after the initial date. A rotation of zero leaves the order unchanged.
 
 Use options 3–8 to amend a configuration, option 9 to review its contents and option 10 to save it as a TSV file. Adding a site creates an empty weekly allocation matrix; renaming or moving a site preserves its existing visits. Deleting a site removes its visits after confirmation. A successful load replaces the current configuration; an invalid load leaves it unchanged. Saving and generating require a valid configuration.
 
@@ -417,7 +417,7 @@ Use new output filenames: unattended generation refuses to overwrite existing fi
 Open [`web/index.html`](web/index.html) in a modern browser, keeping the four runtime files (`index.html`, `rota.css`, `rota-engine.js` and `rota.js`) together. No compilation, installation, registration, database or web server is required for normal local use, subject to browser policy. The same files can be served from a static website directory.
 
 1. Select **Load sample** to try a fictional example, or **Load TSV file** to open an existing configuration. The [summer 1987](test/cpp-test/summer_1987.tsv) and [spring 1988](test/cpp-test/spring_1988.tsv) configurations can be loaded in either modern implementation.
-2. To start from scratch, select **New configuration**. Enter the report title and inclusive start/end dates in `DD-MM-YYYY` format (for example, `08-12-2026`). Enter staff in initial rotation order and holidays in `DD-MM-YYYY` format, one per line. Leave the holiday list blank if none apply.
+2. To start from scratch, select **New configuration**. Enter the report title and inclusive start/end dates in `DD-MM-YYYY` format (for example, `08-12-2026`). Enter staff in initial rotation order and bank holidays or other organisation-wide closure dates in `DD-MM-YYYY` format, one per line. Leave the holiday list blank if none apply.
 3. Set the weekly left rotation. The normal default is one position (zero for a single staff member). Use zero to disable rotation. A nonzero step that does not visit every position produces an advisory warning.
 4. Select **Add site**, enter its name and choose a numbered staff position or **None** for each AM and PM session. Rename or move sites without losing their allocations. Deleting a site requires confirmation and removes its visits. Staff positions retain their numeric meaning when the staff list is edited.
 5. Select **Generate rota**. Correct any validation errors before generating again. The report displays dates in `DD-MM-YYYY` format, week boundaries and designated holidays.
@@ -427,6 +427,14 @@ Open [`web/index.html`](web/index.html) in a modern browser, keeping the four ru
 Changing the configuration invalidates the previous report; regenerate before exporting. Save the configuration before refreshing or closing the page, because unsaved settings are not persisted. Configuration and report processing take place locally in the browser. The application does not send staff or site data to a server.
 
 The web application uses the same UTF-8 TSV configuration format and scheduling rules as C++. Dates in saved TSV configurations and downloaded text and CSV reports remain in `YYYY-MM-DD` format. The browser converts dates on import, entry and display; the on-screen and printed reports use `DD-MM-YYYY`. See the [Web Technical Specification](web/TECHNICAL_SPECIFICATION.md) for technical details. Python, Node.js and Playwright are development/test dependencies only; users do not need them.
+
+### 4.9 Managing staff holidays and absences
+
+ROTA generates a planned schedule from the recurring weekly visit pattern and staff rotation. The holiday list is intended for bank holidays and other organisation-wide closure dates, when all visits are to be suppressed. Do not use it to record an individual member of staff's absence.
+
+Individual staff holidays, sickness and other absences are managed separately from rota generation. Once a rota has been generated, amend a copy of the exported text report or CSV file as required. The CSV file can be opened in a spreadsheet application to replace an absent member of staff with someone who is available, reschedule a visit or clear the affected assignment if the visit is cancelled.
+
+The administrator is responsible for checking availability, avoiding conflicting assignments and ensuring appropriate cover when making manual amendments. These changes do not update the saved TSV configuration and are not validated by ROTA. Retain the amended report separately, as regenerating the rota from its configuration will not reproduce those amendments.
 
 ## 5. Testing and verification
 
@@ -664,7 +672,7 @@ The standalone C++17 implementation in [`cpp/rota.cpp`](cpp/rota.cpp) retains th
 
 The historical tests, additional automated regression tests and manual acceptance results are recorded in section 5.5. The shared [Functional Specification](documents/FUNCTIONAL_SPECIFICATION.md) defines the scheduling policy; the [C++ Technical Specification](cpp/TECHNICAL_SPECIFICATION.md) documents the implementation and configuration format.
 
-The modern application remains a deterministic rota generator, not a general-purpose scheduling or optimisation engine. Staff availability, individual leave, manual overrides and workload analysis are not implemented. Name comparison is ASCII case-insensitive; text alignment for wide or combining Unicode characters is approximate. Very large configurations or date ranges may exhaust available memory.
+The modern application remains a deterministic rota generator, not a general-purpose scheduling or optimisation engine. Individual staff availability, annual leave, sickness, automatic substitution, in-application manual overrides and workload analysis are outside the agreed scope. The generated schedule is a planning baseline; operational amendments are made to the exported report as described in section 4.9. Name comparison is ASCII case-insensitive; text alignment for wide or combining Unicode characters is approximate. Very large configurations or date ranges may exhaust available memory.
 
 C++ development is complete for the agreed scope and has been committed. The implementation serves as the reference for the tested JavaScript version.
 
