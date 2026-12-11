@@ -5,6 +5,13 @@
 **Original environment:** PRIME 850 (SYSA), PRIMOS, Pascal and Command Procedure Language (CPL)  
 **Recovered:** December 2026
 
+## Licence
+
+Copyright (c) 1987 Ian Bond — original Pascal software and documentation.
+Copyright (c) 2026 Bond & Pollard Ltd — restored and modernised implementations.
+
+Released under the MIT Licence. See [LICENSE](LICENSE) for details.
+
 ## 1. Introduction
 
 I wrote this application in 1987, aged 18, whilst working as a programmer at Manchester Polytechnic. The purpose was to produce the Advisory Rota for the Polytechnic's programming staff, allocating staff to advisory sessions across several sites during an academic term.
