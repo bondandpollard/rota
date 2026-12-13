@@ -10,11 +10,11 @@
 Copyright (c) 1987 Ian Bond — original Pascal software and documentation.
 Copyright (c) 2026 Bond & Pollard Ltd — restored and modernised implementations.
 
-Released under the MIT Licence. See [LICENSE](LICENSE) for details.
+Released under the MIT Licence. See [LICENSE](LICENSE) for details. The original software is owned by Ian Bond, as confirmed by the author; the licence does not grant rights over third-party material or personal information in historical records.
 
 ## 1. Introduction
 
-I wrote this application in 1987, aged 18, whilst working as a programmer at Manchester Polytechnic. The purpose was to produce the Advisory Rota for the Polytechnic's programming staff, allocating staff to advisory sessions across several sites during an academic term.
+I wrote this application in 1987, aged 18, whilst undertaking a Manpower Services Commission-funded NCC Data Processing Threshold Diploma course at Manchester Polytechnic. I provided the software to the Polytechnic for its use and retained ownership of the original Pascal software. The purpose was to produce the Advisory Rota for the Polytechnic's programming staff, allocating staff to advisory sessions across several sites during an academic term.
 
 I taught myself Pascal and PRIMOS using the system help facility. My development environment consisted of an 80-column by 25-line VDU and a printer. I debugged the program by printing source listings and annotating them with a pencil.
 
@@ -28,7 +28,11 @@ This README documents the historical ROTA V3 application, its restoration and mo
 
 **Modernisation status (8 December 2026):** The standalone C++17 application is implemented. It reproduces both historical rotas, supports editable and reusable configurations, and generates text and CSV reports. Manual acceptance testing is complete for the existing-configuration workflow, with new configuration creation covered by automated tests. Following source code readability improvements, all 23 regression tests passed on Windows in 2.073 seconds.
 
-The JavaScript web application is also implemented and tested. It runs directly in a browser, shares the C++ configuration format and reproduces the same historical rotas. Manual browser acceptance testing and all 21 automated web tests passed on Windows, including the final regression run following the source readability review. Website integration and public release remain outstanding.
+The JavaScript web application is also implemented and tested. It runs directly in a browser, shares the C++ configuration format and reproduces the same historical rotas. Manual browser acceptance testing and all 21 automated web tests passed on Windows, including the final regression run following the source readability review. These results precede the later UK date-presentation enhancement, for which the expanded browser suite has not yet been confirmed. The accepted browser implementation is committed in the public GitHub repository, with GitHub Pages enabled. The Bond & Pollard website integration was reported complete by the developer; separate deployed-site acceptance results have not been recorded.
+
+**[Launch ROTA on the Bond & Pollard website](https://www.bondpollard.co.uk/applications/rota/index.html)** · [GitHub Pages version](https://bondandpollard.github.io/rota/web/)
+
+Website resources: [Technical article — From Pascal to JavaScript: Modernising a 1987 Application](https://www.bondpollard.co.uk/blog14.php), [Applications](https://www.bondpollard.co.uk/applications.php) and [Downloads](https://www.bondpollard.co.uk/downloads.php).
 
 The modern implementations share the [Functional Specification](documents/FUNCTIONAL_SPECIFICATION.md). Implementation details are documented in the [C++ Technical Specification](cpp/TECHNICAL_SPECIFICATION.md) and [Web Technical Specification](web/TECHNICAL_SPECIFICATION.md).
 
@@ -37,7 +41,7 @@ The modern implementations share the [Functional Specification](documents/FUNCTI
 | Original PRIMOS Pascal and CPL | Recovered; historical archive |
 | Free Pascal | Compiles and runs; preserved working restoration |
 | C++ | Implemented; manual acceptance and 23 automated regression tests passed |
-| JavaScript web application | Implemented; manual acceptance and 21 automated regression tests passed; deployment pending |
+| JavaScript web application | Implemented and published; local manual acceptance and 21 automated baseline tests passed; expanded date-interface suite and deployed-site checks unconfirmed |
 
 The Polytechnic's rota had previously been prepared manually in a text file. The application automated that recurring administrative task using the facilities available in 1987.
 
@@ -421,7 +425,7 @@ Use new output filenames: unattended generation refuses to overwrite existing fi
 
 ### 4.8 Running the JavaScript web application
 
-Open [`web/index.html`](web/index.html) in a modern browser, keeping the four runtime files (`index.html`, `rota.css`, `rota-engine.js` and `rota.js`) together. No compilation, installation, registration, database or web server is required for normal local use, subject to browser policy. The same files can be served from a static website directory.
+Use the [website application](https://www.bondpollard.co.uk/applications/rota/index.html) or [GitHub Pages version](https://bondandpollard.github.io/rota/web/), or open [`web/index.html`](web/index.html) in a modern browser, keeping the four runtime files (`index.html`, `rota.css`, `rota-engine.js` and `rota.js`) together. No compilation, installation, registration, database or web server is required for normal local use, subject to browser policy. The same files can be served from a static website directory.
 
 1. Select **Load sample** to try a fictional example, or **Load TSV file** to open an existing configuration. The [summer 1987](test/cpp-test/summer_1987.tsv) and [spring 1988](test/cpp-test/spring_1988.tsv) configurations can be loaded in either modern implementation.
 2. To start from scratch, select **New configuration**. Enter the report title and inclusive start/end dates in `DD-MM-YYYY` format (for example, `08-12-2026`). Enter staff in initial rotation order and bank holidays or other organisation-wide closure dates in `DD-MM-YYYY` format, one per line. Leave the holiday list blank if none apply.
@@ -612,13 +616,13 @@ The five original automated browser tests cover:
 - Site maintenance and rotation.
 - Historical summer 1987 and spring 1988 imports, report rendering and downloads.
 
-A sixth browser test, `test_uk_date_interface_and_iso_exports`, covers UK date entry and display, invalid dates and periods, leap day, holiday handling, printing and ISO file export/reload. The original test results below relate to the previous interface; rerun the browser suite after applying the date-format change.
+A sixth browser test, `test_uk_date_interface_and_iso_exports`, covers UK date entry and display, invalid dates and periods, leap day, holiday handling, printing and ISO file export/reload. The recorded five-test browser results relate to the previous interface. Rerun the current six-test browser suite to verify the date-format change; the result of that expanded suite has not been recorded.
 
 Both historical rotas match the original dates and all six assignment columns, including 176 populated and 154 blank cells per case (352 populated assignments in total). The historical reference files and C++ fixtures remain unchanged.
 
 Manual browser acceptance testing preceded the final readability review. The developer confirmed successful sample generation, historical imports and exports, site rename/move/add/delete, visit maintenance, rotation, configuration save/reload, holiday and staff maintenance, period extension, conflicting-assignment and invalid-period validation, print preview and mobile presentation. The final automated regression suites passed after refactoring; the complete manual sequence was not repeated at that stage.
 
-Combined with section 5.5, the final confirmed automated regression results are:
+Combined with section 5.5, the confirmed pre-date-enhancement automated regression baseline is:
 
 | Suite | Passed |
 |---|---:|
@@ -627,7 +631,7 @@ Combined with section 5.5, the final confirmed automated regression results are:
 | Browser interface | 5/5 |
 | **Total** | **44/44** |
 
-No outstanding functional defects were identified by these tests. Testing of the deployed website remains outstanding; the results above relate to local execution and the automated local browser test server.
+No outstanding functional defects were identified by these baseline tests. The expanded browser suite and deployed-site acceptance checks remain unconfirmed; the recorded results relate to local execution and the automated local browser test server.
 
 ## 6. Known limitations and restoration approach
 
@@ -693,7 +697,7 @@ Both historical datasets and the additional regression cases have been tested ag
 
 The web implementation shares the scheduling and text-formatting restrictions described in section 6.3. Large reports can also make the browser unresponsive because report rows and the rendered table are held in memory. Browser download locations, duplicate filenames, print scaling and paper size are controlled by the browser. When opening untrusted CSV data in spreadsheet software, import assignment fields as text. Save configurations before refreshing or closing the browser.
 
-Development and local acceptance testing are complete for the agreed scope. Integration into the Bond & Pollard website, verification of the deployed application and publication of approved repository material remain outstanding.
+Development is complete for the agreed scope, with local acceptance of the recorded baseline. The accepted browser implementation is committed in the public GitHub repository, with GitHub Pages enabled. The Bond & Pollard website integration was reported complete by the developer; separate deployed-site acceptance results have not been recorded. The later UK date-interface regression remains unconfirmed (section 5.6).
 
 ## 7. Historical evidence and project status
 
@@ -711,12 +715,13 @@ The systems documentation banner records a last modification of 3 June 1987 at 1
 
 ### 7.2 Repository layout
 
-Repository layout as documented on 8 December 2026 (historical listing from 7 December, updated to include known C++ and web source, specifications and test files; not a fresh `git ls-files` listing):
+Repository layout (key source, documentation and test files, checked against the repository tree on 13 December 2026):
 
 ```text
 rota/
 ├── .gitignore
 ├── README.md
+├── LICENSE
 ├── original-PRIMOS/
 │   ├── ROTA_V3.PAS
 │   ├── CPL/
@@ -752,6 +757,7 @@ rota/
 ├── pascal/
 │   └── rota.pas
 ├── cpp/
+│   ├── compile
 │   ├── rota.cpp
 │   └── TECHNICAL_SPECIFICATION.md
 ├── documents/
@@ -781,7 +787,7 @@ rota/
 
 The repository is organised by application rather than programming language. The `original-PRIMOS/` directory is the historical baseline; `pascal/` contains the working restoration; `cpp/` contains the modern console application; `web/` contains the browser application; `documents/` contains the shared functional specification; `test/` contains historical fixtures and modern regression tests. The `.DATA` and `.txt` documentation copies are retained under their existing names.
 
-Locally generated reports, compiler output, test caches and IDE files are omitted from the layout. Empty directories are not tracked by Git.
+Generated reports, compiler output, test caches, IDE files and images are omitted from this abbreviated layout. Some generated test artefacts and a Python cache file are currently tracked; they are not required runtime files. Empty directories are not tracked by Git.
 
 ### 7.3 Restoration and development checklist
 
@@ -816,17 +822,20 @@ Locally generated reports, compiler output, test caches and IDE files are omitte
 - [x] Pass all 16 JavaScript engine tests and five automated browser tests on Windows.
 - [x] Review JavaScript, HTML and CSS for readability and rerun all 21 web regression tests successfully.
 - [x] Update the README with the completed web implementation and operating instructions.
-- [ ] Finalise the shared Functional Specification and Web Technical Specification.
-- [ ] Commit and freeze the completed web implementation.
+- [x] Finalise the shared Functional Specification and Web Technical Specification.
+- [x] Commit the completed web implementation.
+- [ ] Run and record the expanded six-test browser suite after the UK date-presentation enhancement.
 
 **Publication**
 
-- [ ] Review institutional ownership, publication permissions and staff privacy.
-- [ ] Create the GitHub repository and publish approved material.
-- [ ] Integrate the web application and downloads into the Bond & Pollard website.
-- [ ] Verify the deployed website application and downloads.
-- [ ] Publish the technical blog article and LinkedIn post.
+- [x] Record the author’s confirmation of ownership of the original software and its MIT licensing.
+- [x] Publish the repository and enable GitHub Pages.
+- [x] Integrate the web application and download links into the Bond & Pollard website (developer-reported).
+- [x] Add the technical article to the website (developer-reported).
+- [ ] Record deployed-site acceptance checks for the website and GitHub Pages.
+- [ ] Review historical staff-record privacy and anonymise public fixtures if appropriate.
+- [ ] Confirm LinkedIn publication, if required.
 
-Keep the archive intact and private until publication rights have been reviewed. The summer report includes original colleagues' names; use an anonymised copy for public regression fixtures if appropriate. No licence is asserted over historical employer-developed code by this README.
+The historical reports and fixtures contain original staff names. Review their public distribution separately from software ownership; retain the original archival evidence and use anonymised copies for public regression fixtures if appropriate. The deployed browser application uses a fictional sample and does not require historical staff data.
 
 The project demonstrates the recovery and incremental modernisation of a complete 1987 business application, retaining its original requirements, design, implementation, operational scripts and evidence of historical use.

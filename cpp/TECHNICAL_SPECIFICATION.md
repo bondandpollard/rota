@@ -2,6 +2,7 @@
 
 **Version:** 1.1 — clarify holiday handling and manual report amendments  
 **Date:** 9 December 2026  
+**Documentation reviewed:** 13 December 2026  
 **Functional requirements:** [FUNCTIONAL_SPECIFICATION.md](../documents/FUNCTIONAL_SPECIFICATION.md)
 
 ## 1. Implementation
@@ -97,7 +98,7 @@ Windows example from the repository root in Git Bash:
 python test/cpp-test/test_rota.py cpp/rota.exe
 ```
 
-The JavaScript implementation will use the same configuration syntax and logical report requirements. Exact visual text alignment need not match across platforms.
+The JavaScript implementation uses the same configuration syntax and logical report requirements. Exact visual text alignment need not match across platforms.
 
 ### Initial verification — 7 December 2026
 
@@ -120,6 +121,6 @@ Following the refactoring, the developer ran the expanded regression suite on Wi
 | Site maintenance and complete configuration replacement | Passed |
 | Windows manual acceptance | Passed before final readability refactoring |
 
-The C++ implementation is the working baseline for subsequent JavaScript development. The JavaScript cross-implementation tests and desktop/mobile browser acceptance tests remain outstanding. The results above distinguish the developer's final Windows regression run from the earlier manual acceptance and Linux verification.
+The C++ implementation is the reference baseline for the completed JavaScript application. The developer reported 16/16 JavaScript engine tests and 5/5 browser tests passing on Windows after the readability review, including cross-implementation comparisons and mobile-width browser checks. See the [Web Technical Specification](../web/TECHNICAL_SPECIFICATION.md) for those results and the later UK date-interface test whose execution result remains unconfirmed. The results above distinguish the developer's final Windows C++ regression run from the earlier manual acceptance and Linux verification.
 
 Known implementation restrictions: ASCII-only case folding of names; approximate Unicode report widths; TSV fields exclude ASCII control characters; a very large date range/site matrix can exhaust memory because the report is held in memory. These are documented limits rather than completed tests of every possible input.

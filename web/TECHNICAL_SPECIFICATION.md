@@ -2,12 +2,13 @@
 
 **Version:** 1.2 — Clarified holiday and absence management; UK date browser regression verification pending  
 **Date:** 9 December 2026  
+**Documentation reviewed:** 13 December 2026  
 **Functional requirements:** [FUNCTIONAL_SPECIFICATION.md](../documents/FUNCTIONAL_SPECIFICATION.md)  
 **Reference implementation:** [C++ Technical Specification](../cpp/TECHNICAL_SPECIFICATION.md)
 
 ## 1. Implementation
 
-A static HTML, CSS and JavaScript application. No framework, database, server-side processing, registration, build step or external runtime dependency is required. Open `web/index.html` in a modern browser, or serve the four runtime files from a static website directory.
+A static HTML, CSS and JavaScript application. No framework, database, server-side processing, registration, build step or external runtime dependency is required. **[Launch ROTA on the Bond & Pollard website](https://www.bondpollard.co.uk/applications/rota/index.html)** · [GitHub Pages version](https://bondandpollard.github.io/rota/web/). A local copy can also be opened using `web/index.html` in a modern browser, or served from a static website directory.
 
 | File | Purpose |
 |---|---|
@@ -128,7 +129,7 @@ Final execution times were not recorded in the developer's confirmation. The C++
 
 The engine suite checks both historical cases (55 dates and 176 assignments per case), independent calendar expectations, validation, configuration round trips and byte-for-byte text/CSV comparisons against C++ for the tested valid configurations. The original browser suite contains five tests: `test_mobile_and_print`, `test_new_configuration_and_validation`, `test_save_reload_and_failed_import`, `test_site_maintenance_and_rotation` and `test_summer_and_spring`.
 
-The date-presentation enhancement adds `test_uk_date_interface_and_iso_exports` and updates the existing date-entry test. The earlier results are retained as the baseline; rerun the six browser tests to verify this change.
+The date-presentation enhancement adds `test_uk_date_interface_and_iso_exports` and updates the existing date-entry test. The earlier results are retained as the baseline; rerun the six browser tests to verify this change. No execution result for the expanded suite has been recorded.
 
 The original managed Chromium navigation restriction prevented browser testing in the earlier environment; it did not prevent the subsequent successful Windows runs. No outstanding functional defects were identified by the completed tests.
 
@@ -144,10 +145,17 @@ Manual acceptance preceded the final readability review; the complete manual seq
 - [x] Save and reload a configuration; check failed import retention and successful replacement (automated browser coverage).
 - [x] Download text and CSV and check print preview.
 - [x] Test the spring 1988 fixture, including leap day, and mobile-width layout (automated browser coverage).
-- [x] Complete readability review of all four runtime files and rerun both web suites.
+- [x] Complete readability review of all four runtime files and rerun both web suites (pre-date-enhancement baseline).
+- [ ] Record the expanded six-test browser regression result for UK date presentation and ISO exports.
 
 The completed tests establish acceptance for the tested Windows browser environment and mobile-width viewport. A separate physical-device or cross-browser compatibility matrix has not been recorded. Deployment-specific verification remains outstanding.
 
 ## 5. Website integration
 
-Local acceptance is complete. For website integration, copy the four runtime files to the Bond & Pollard site's `applications/rota/` directory and link to `applications/rota/index.html` from the proposed Applications page. No test fixtures containing historical staff names are required by the deployed application. Confirm navigation, branding, generation, import, downloads, mobile presentation and printing on the actual website. The README and shared functional baseline have been updated for the completed local implementation. Commit the web application, test scripts and documentation before deployment. Review institutional ownership, publication permissions and historical staff privacy before publishing the repository. Website integration and public publication remain outstanding.
+Local acceptance of the recorded baseline is complete. The accepted browser implementation is committed in the public GitHub repository, with GitHub Pages enabled. The Bond & Pollard website integration was reported complete by the developer; separate deployed-site acceptance results have not been recorded.
+
+**[Launch ROTA on the Bond & Pollard website](https://www.bondpollard.co.uk/applications/rota/index.html)** · [GitHub Pages version](https://bondandpollard.github.io/rota/web/)
+
+The Bond & Pollard website uses `applications/rota/` as the application directory and links to it from the [Applications page](https://www.bondpollard.co.uk/applications.php) and [technical article](https://www.bondpollard.co.uk/blog14.php). For subsequent deployments, copy the four runtime files together from the tested `web/` directory. Verify navigation, branding, generation, configuration import/export, report downloads, mobile presentation and printing in each deployed environment. Record the results separately from local regression testing.
+
+No historical staff fixtures are required by the deployed application. The author confirms ownership of the original Pascal software; review privacy of historical staff records separately from software licensing.

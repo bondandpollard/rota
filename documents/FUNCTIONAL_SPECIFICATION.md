@@ -2,7 +2,8 @@
 
 **Author:** Ian Bond / Bond & Pollard  
 **Version:** 1.1 — clarify holiday and staff absence management  
-**Date:** 9 December 2026
+**Date:** 9 December 2026  
+**Documentation reviewed:** 13 December 2026
 
 ## 1. Purpose and scope
 
@@ -15,7 +16,7 @@ ROTA is a modernisation of the original 1987 Manchester Polytechnic application.
 
 Both implementations must produce the same logical results for the same configuration. The initial release is a deterministic rota generator, not a workforce management or constraint optimisation system. It produces a planned schedule; individual staff holidays, sickness and other absences are managed separately through manual amendments to exported reports (see section 5).
 
-Both modern implementations are complete for the agreed scope. Manual acceptance testing was performed before the final readability refactoring. On 8 December 2026, all 23 C++ regression tests, 16 JavaScript engine regression tests and five browser regression tests passed on Windows after refactoring (44 tests in total). This specification is their shared functional baseline. Website integration and deployed-site testing remain outstanding.
+Both modern implementations are complete for the agreed scope. Manual acceptance testing was performed before the final readability refactoring. On 8 December 2026, all 23 C++ regression tests, 16 JavaScript engine regression tests and five browser regression tests passed on Windows after refactoring (44 tests in total). This specification is their shared functional baseline. The accepted browser implementation is committed in the public GitHub repository, with GitHub Pages enabled. The Bond & Pollard website integration was reported complete by the developer; separate deployed-site acceptance results have not been recorded. The expanded browser regression suite for the later UK date-presentation enhancement has not yet been confirmed.
 
 ## 2. Input and configuration
 
@@ -148,13 +149,13 @@ Both historical cases passed in the modern implementations: 55 dated rows, 176 p
 
 Manual acceptance testing covered configuration maintenance, site operations, rotation, generation and export. Browser testing also covered mobile-width presentation, print behaviour, configuration import/export, failed imports and report downloads. The developer confirmed all automated tests passed after the final readability refactoring. The full manual acceptance sequence was not repeated after refactoring.
 
-These results apply to local execution and the local browser test server. Before publication, verify the deployed website's operation, including configuration import/export, report downloads, printing and responsive layout.
+These results apply to local execution and the local browser test server before the UK date-presentation enhancement. The current browser suite includes a sixth test for UK dates and ISO exports; its execution result has not been recorded. Record separate acceptance checks for the [website application](https://www.bondpollard.co.uk/applications/rota/index.html) and [GitHub Pages version](https://bondandpollard.github.io/rota/web/), including configuration import/export, report downloads, printing and responsive layout.
 
 ## 8. Technical specifications
 
 Implementation details are documented separately:
 
 - [C++ Technical Specification](../cpp/TECHNICAL_SPECIFICATION.md) — C++ structures, functions, console interface, configuration and report file formats.
-- [Web Technical Specification](../web/TECHNICAL_SPECIFICATION.md) — JavaScript structures, functions, browser interface and planned integration with the Bond & Pollard website.
+- [Web Technical Specification](../web/TECHNICAL_SPECIFICATION.md) — JavaScript structures, functions, browser interface and deployment on the Bond & Pollard website and GitHub Pages.
 
 These documents must implement the same functional rules; changes to shared behaviour must be reflected in this specification and the regression tests.
